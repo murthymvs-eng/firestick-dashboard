@@ -103,46 +103,77 @@
     #fade{position:fixed;inset:0;z-index:40;background:#05070f;opacity:1;transition:opacity 1.6s ease .1s;pointer-events:none}
     #fade.off{opacity:0}
  /* ============ HUD ============ */
-    #hud{position:absolute;inset:0;z-index:11;pointer-events:none;color:#fff}
-    .hud-top{position:absolute;top:clamp(20px,3.4vw,58px);left:clamp(22px,3.6vw,64px);
-      right:clamp(22px,3.6vw,64px);display:flex;justify-content:space-between;align-items:flex-start}
-    .loc{display:flex;flex-direction:column;gap:9px}
-    .loc .name{font-size:clamp(18px,2.1vw,32px);font-weight:800;letter-spacing:.4px;text-shadow:0 2px 16px rgba(0,0,0,.55)}
-    .loc .name span{opacity:.75;font-weight:700;font-size:.7em}
-    .season{align-self:flex-start;font-size:clamp(10px,.95vw,15px);font-weight:800;letter-spacing:2px;
-      text-transform:uppercase;padding:6px 14px;border-radius:999px;
-      background:rgba(10,15,30,.34);border:1px solid rgba(255,255,255,.28);
+    #hud{position:absolute;inset:0;z-index:11;pointer-events:none;color:#fff;display:flex;flex-direction:row}
+    /* two panes: time | weather (side-by-side in landscape, stacked in portrait) */
+    .pane{flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0;
+      padding:clamp(14px,2.6vh,44px) clamp(18px,2.6vw,50px)}
+    /* ---- time pane ---- */
+    .pane-time{justify-content:space-between;align-items:center;text-align:center}
+    .loc{display:flex;flex-direction:column;align-items:center;gap:8px}
+    .loc .name{font-size:clamp(15px,2.7vh,30px);font-weight:800;letter-spacing:.4px;text-shadow:0 2px 16px rgba(0,0,0,.55)}
+    .loc .name span{opacity:.75;font-weight:700;font-size:.72em}
+    .season{font-size:clamp(9px,1.5vh,15px);font-weight:800;letter-spacing:2px;text-transform:uppercase;
+      padding:5px 13px;border-radius:999px;background:rgba(10,15,30,.34);border:1px solid rgba(255,255,255,.28);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(8px) saturate(1.2)}
-    .sunbox{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-    .sunline{display:flex;align-items:center;gap:8px;font-size:clamp(12px,1.25vw,19px);font-weight:800;
+    .hud-clock{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+      text-shadow:0 3px 26px rgba(0,0,0,.55),0 0 70px rgba(255,255,255,.10)}
+    .hud-clock .time{font-size:clamp(52px,min(11.5vw,17vh),170px);font-weight:900;line-height:.92;letter-spacing:2px;
+      font-variant-numeric:tabular-nums}
+    .hud-clock .time .ampm{font-size:.34em;font-weight:800;opacity:.85;vertical-align:top;margin-left:.14em}
+    .hud-clock .date{font-size:clamp(12px,2.3vh,26px);font-weight:700;letter-spacing:1.5px;opacity:.94;margin-top:6px}
+    .hud-clock .holiday{font-size:clamp(11px,1.9vh,20px);font-weight:700;letter-spacing:1px;margin-top:clamp(6px,1.1vh,16px);
+      color:#ffd98a;text-shadow:0 1px 10px rgba(255,170,40,.25);text-align:center}
+    .trivia{max-width:min(94%,560px);padding:clamp(10px,1.9vh,22px) clamp(14px,2vw,30px);text-align:center;
+      border-radius:18px;background:rgba(10,15,30,.42);border:1px solid rgba(255,255,255,.22);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 24px rgba(0,0,0,.22);backdrop-filter:blur(10px) saturate(1.2)}
+    .trivia-label{font-size:clamp(9px,1.5vh,14px);font-weight:900;letter-spacing:2.5px;text-transform:uppercase;
+      opacity:.75;margin-bottom:6px}
+    .trivia-text{font-size:clamp(13px,2.2vh,24px);font-weight:700;line-height:1.4;opacity:0;transition:opacity .35s ease}
+    .trivia-text.on{opacity:1}
+    /* ---- weather pane ---- */
+    .pane-weather{justify-content:space-between;align-items:center;text-align:center}
+    .sunbox{display:flex;flex-direction:row;gap:clamp(10px,1.8vw,26px);align-items:center}
+    .sunline{display:flex;align-items:center;gap:7px;font-size:clamp(11px,1.9vh,18px);font-weight:800;
       text-shadow:0 2px 12px rgba(0,0,0,.55)}
     .sunline svg{width:1.25em;height:1.25em;opacity:.92}
-    /* big hero clock */
-    .hud-clock{position:absolute;top:42%;left:0;right:0;transform:translateY(-50%);text-align:center;
-      text-shadow:0 3px 26px rgba(0,0,0,.55),0 0 70px rgba(255,255,255,.10)}
-    .hud-clock .time{font-size:clamp(72px,15vw,230px);font-weight:900;line-height:.9;letter-spacing:2px;
-      font-variant-numeric:tabular-nums}
-    .hud-clock .time .sec{font-size:.4em;font-weight:800;opacity:.85;vertical-align:top}
-    .hud-clock .date{font-size:clamp(15px,1.8vw,28px);font-weight:700;letter-spacing:1.5px;opacity:.94;margin-top:4px}
-    /* bottom weather + chips */
-    .hud-bottom{position:absolute;left:0;right:0;bottom:clamp(20px,3.2vw,52px);
-      display:flex;flex-direction:column;align-items:center;gap:clamp(10px,1.3vw,18px)}
-    .weather{display:flex;align-items:center;gap:clamp(12px,1.6vw,26px);text-shadow:0 3px 20px rgba(0,0,0,.5)}
-    .weather .wxicon{width:clamp(58px,8.5vw,120px);height:clamp(58px,8.5vw,120px);flex:none;
+    .weather{display:flex;align-items:center;gap:clamp(10px,1.5vw,24px);text-shadow:0 3px 20px rgba(0,0,0,.5)}
+    .weather .wxicon{width:clamp(42px,8.5vh,86px);height:clamp(42px,8.5vh,86px);flex:none;
       filter:drop-shadow(0 4px 18px rgba(0,0,0,.45))}
     .weather .wxicon svg{width:100%;height:100%;display:block}
     .weather .wxicon svg *{transform-box:fill-box;transform-origin:center}
-    .weather .temp{font-size:clamp(48px,8vw,120px);font-weight:900;line-height:.9}
-    .weather .cond{display:flex;flex-direction:column;gap:4px}
-    .weather .cond .t{font-size:clamp(18px,2.2vw,32px);font-weight:800}
-    .weather .cond .s{font-size:clamp(12px,1.2vw,19px);font-weight:700;opacity:.85}
-    .chips{display:flex;gap:clamp(8px,1vw,16px);flex-wrap:wrap;justify-content:center}
-    .chip{display:flex;align-items:center;gap:9px;padding:clamp(8px,.95vw,14px) clamp(13px,1.5vw,24px);
-      border-radius:16px;background:rgba(10,15,30,.42);border:1px solid rgba(255,255,255,.22);
+    .weather .temp{font-size:clamp(34px,9vh,92px);font-weight:900;line-height:.9}
+    .weather .cond{display:flex;flex-direction:column;gap:3px;text-align:left}
+    .weather .cond .t{font-size:clamp(14px,2.6vh,28px);font-weight:800}
+    .weather .cond .s{font-size:clamp(10px,1.7vh,17px);font-weight:700;opacity:.85}
+    .hourly{display:flex;gap:clamp(4px,.6vw,10px);justify-content:center}
+    .hourly .hcell{display:flex;flex-direction:column;align-items:center;gap:3px;
+      padding:clamp(5px,.9vh,12px) clamp(5px,.7vw,12px);border-radius:13px;
+      background:rgba(10,15,30,.34);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+    .hourly .hcell.now{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.42)}
+    .hourly .hcell .h{font-size:clamp(8px,1.4vh,14px);font-weight:800;opacity:.85}
+    .hourly .hcell .i{width:clamp(18px,3.4vh,36px);height:clamp(18px,3.4vh,36px)}
+    .hourly .hcell .i svg,.dcell .i svg{width:100%;height:100%;display:block}
+    .hourly .hcell .t{font-size:clamp(10px,1.8vh,18px);font-weight:800}
+    .daily{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;
+      gap:clamp(3px,.55vh,8px);width:min(94%,540px)}
+    .dcell{display:flex;align-items:center;gap:clamp(8px,1vw,18px);
+      padding:clamp(4px,.8vh,11px) clamp(10px,1.2vw,20px);border-radius:13px;
+      background:rgba(10,15,30,.34);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+    .dcell .d{flex:none;min-width:2.6em;font-size:clamp(11px,1.9vh,18px);font-weight:800}
+    .dcell .i{width:clamp(18px,3.2vh,34px);height:clamp(18px,3.2vh,34px);flex:none}
+    .dcell .pop{font-size:clamp(9px,1.6vh,15px);font-weight:800;color:#a8d4ff;white-space:nowrap;
+      background:rgba(90,150,255,.16);border:1px solid rgba(140,190,255,.35);padding:2px 8px;border-radius:999px}
+    .dcell .pop.hide{visibility:hidden}
+    .dcell .spacer{flex:1}
+    .dcell .lo{font-size:clamp(11px,1.9vh,18px);font-weight:700;opacity:.65}
+    .dcell .hi{font-size:clamp(12px,2.1vh,20px);font-weight:800;min-width:2.4em;text-align:right}
+    .chips{display:flex;gap:clamp(6px,.8vw,14px);flex-wrap:wrap;justify-content:center}
+    .chip{display:flex;align-items:center;gap:8px;padding:clamp(6px,.95vh,12px) clamp(10px,1.2vw,20px);
+      border-radius:14px;background:rgba(10,15,30,.42);border:1px solid rgba(255,255,255,.22);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 24px rgba(0,0,0,.22);backdrop-filter:blur(10px) saturate(1.2)}
     .chip svg{width:1.3em;height:1.3em;opacity:.92}
-    .chip .k{font-size:clamp(11px,.95vw,15px);font-weight:700;opacity:.82}
-    .chip .v{font-size:clamp(13px,1.3vw,21px);font-weight:800}
+    .chip .k{font-size:clamp(10px,1.6vh,14px);font-weight:700;opacity:.82}
+    .chip .v{font-size:clamp(11px,1.9vh,18px);font-weight:800}
     /* animated weather glyph (JS swaps the svg) */
     @keyframes wxspin{to{transform:rotate(360deg)}}
     .wx-sunrays{animation:wxspin 46s linear infinite}
@@ -156,9 +187,9 @@
     .wx-flake{animation:wxflake 3.2s linear infinite}
     @keyframes wxpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
     .wx-moon{animation:wxpulse 5s ease-in-out infinite}
-    /* sound button + hint */
-    #soundbtn{position:absolute;right:clamp(18px,3vw,54px);bottom:clamp(70px,11vh,150px);z-index:12;
-      pointer-events:auto;cursor:pointer;width:clamp(44px,4.6vw,64px);height:clamp(44px,4.6vw,64px);
+    /* sound button + hint (top-right corner, out of the way of the panes) */
+    #soundbtn{position:absolute;right:clamp(18px,3vw,54px);top:clamp(16px,2.8vh,42px);z-index:12;
+      pointer-events:auto;cursor:pointer;width:clamp(42px,4.6vh,60px);height:clamp(42px,4.6vh,60px);
       border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,15,30,.42);color:#fff;
       display:flex;align-items:center;justify-content:center;
       box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.25);backdrop-filter:blur(10px);
@@ -166,23 +197,15 @@
     #soundbtn:hover{opacity:1;transform:scale(1.06)}
     #soundbtn svg{width:55%;height:55%}
     #soundbtn.off{opacity:.5}
-    #soundhint{position:absolute;right:clamp(18px,3vw,54px);bottom:clamp(140px,21vh,250px);z-index:11;
+    #soundhint{position:absolute;right:clamp(18px,3vw,54px);top:calc(clamp(16px,2.8vh,42px) + clamp(48px,5.4vh,70px));z-index:11;
       font-size:clamp(11px,1vw,15px);font-weight:800;padding:8px 16px;border-radius:999px;
       background:rgba(10,15,30,.45);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);
       opacity:0;transition:opacity 1s ease;pointer-events:none}
     #soundhint.show{opacity:.92}
     #kiosksel{position:absolute;left:6px;bottom:6px;width:2px;height:2px;z-index:12;opacity:0;pointer-events:auto;cursor:default;border:0;padding:0;background:transparent;outline:none}
-    /* responsive */
-    @media (max-height:520px){
-      .hud-clock{top:40%}
-      .hud-clock .time{font-size:clamp(56px,11vw,120px)}
-      .weather .temp{font-size:clamp(34px,6vw,64px)}
-      #fg{height:44vh} #land{height:54vh}
-    }
-    @media (max-width:640px){
-      .hud-top{flex-direction:column;gap:14px}
-      .sunbox{align-items:flex-start}
-      .hud-clock .time{font-size:clamp(56px,18vw,120px)}
+    /* split the screen: side-by-side in landscape, stacked top/bottom in portrait */
+    @media (orientation:portrait){
+      #hud{flex-direction:column}
     }
   </style>
 </head>
@@ -225,26 +248,33 @@
 <div id="fade"></div>
 
 <div id="hud">
-  <div class="hud-top">
+  <div class="pane pane-time">
     <div class="loc">
       <div class="name"><span data-role="locname">Locating…</span></div>
       <div class="season" data-role="season">—</div>
     </div>
+    <div class="hud-clock">
+      <div class="time" data-role="time">--:--<span class="ampm" data-role="ampm"></span></div>
+      <div class="date" data-role="date">—</div>
+      <div class="holiday" data-role="holiday"></div>
+    </div>
+    <div class="trivia">
+      <div class="trivia-label">Did you know?</div>
+      <div class="trivia-text" data-role="trivia"></div>
+    </div>
+  </div>
+  <div class="pane pane-weather">
     <div class="sunbox">
       <div class="sunline"><span data-icon="sunrise"></span><span data-role="sunrise">—</span></div>
       <div class="sunline"><span data-icon="sunset"></span><span data-role="sunset">—</span></div>
     </div>
-  </div>
-  <div class="hud-clock">
-    <div class="time" data-role="time">--:--<span class="sec" data-role="sec"></span></div>
-    <div class="date" data-role="date">—</div>
-  </div>
-  <div class="hud-bottom">
     <div class="weather">
       <div class="wxicon" data-role="wxicon" aria-hidden="true"></div>
       <div class="temp" data-role="temp">--°</div>
       <div class="cond"><span class="t" data-role="cond">—</span><span class="s" data-role="feels">—</span></div>
     </div>
+    <div class="hourly" data-role="hourly"></div>
+    <div class="daily" data-role="daily"></div>
     <div class="chips">
       <div class="chip"><span data-icon="wind"></span><span class="k">Wind</span><span class="v" data-role="wind">—</span></div>
       <div class="chip"><span data-icon="humid"></span><span class="k">Humidity</span><span class="v" data-role="humidity">—</span></div>
@@ -263,8 +293,8 @@
 /* ---------------- config ---------------- */
 var CFG={
   zip:"95762",
-  lat:38.6774, lng:-121.1646, // Folsom, CA
-  city:"Folsom", region:"California", country:"USA",
+  lat:38.7249, lng:-121.0930, // El Dorado Hills, CA
+  city:"El Dorado Hills", region:"California", country:"USA",
   tz:"America/Los_Angeles",
   unit:"f", // "f" or "c"
   refreshMs:3600*1000 // hourly
@@ -388,6 +418,7 @@ function skyAt(m,sr,ss){
 var S={
   season:"summer",
   sr:390, ss:1110,
+  hourly:null, daily:null,
   weather:{temp:68,feels:66,code:1,wind:6,windDir:180,humidity:40,uv:3,pressure:1020,
            cloud:20,fog:false,vis:16,precip:"none",label:"Partly cloudy"},
   now:new Date(),
@@ -399,14 +430,15 @@ var PV={m:null}; // ?t=HH:MM &season= &w= preview overrides
 var el={
   sky:$("#sky"),clouds:$("#clouds"),rainbow:$("#rainbow"),
   locname:document.querySelector('[data-role=locname]'),season:document.querySelector('[data-role=season]'),
-  time:document.querySelector('[data-role=time]'),sec:document.querySelector('[data-role=sec]'),
-  date:document.querySelector('[data-role=date]'),
+  time:document.querySelector('[data-role=time]'),ampm:document.querySelector('[data-role=ampm]'),
+  date:document.querySelector('[data-role=date]'),holiday:document.querySelector('[data-role=holiday]'),trivia:document.querySelector('[data-role=trivia]'),
   temp:document.querySelector('[data-role=temp]'),cond:document.querySelector('[data-role=cond]'),
   feels:document.querySelector('[data-role=feels]'),
   sunrise:document.querySelector('[data-role=sunrise]'),sunset:document.querySelector('[data-role=sunset]'),
   wind:document.querySelector('[data-role=wind]'),humidity:document.querySelector('[data-role=humidity]'),
   uv:document.querySelector('[data-role=uv]'),pressure:document.querySelector('[data-role=pressure]'),
   vis:document.querySelector('[data-role=vis]'),
+  hourly:document.querySelector('[data-role=hourly]'),daily:document.querySelector('[data-role=daily]'),
   soundbtn:$("#soundbtn"),soundhint:$("#soundhint"),kiosksel:$("#kiosksel")
 };
 var cb=$("#cback"),cbCtx=cb.getContext("2d");
@@ -740,6 +772,41 @@ function mapWeather(code){
   if(code>=95)return{label:"Thunderstorm",precip:"rain",cloud:100,fog:false};
   return{label:"Variable",precip:"none",cloud:40,fog:false};
 }
+/* ---------------- forecast rendering (hourly + 7-day) ---------------- */
+function wxKeyFromCode(code){
+  code=code|0;
+  if(code===45||code===48)return "fog";
+  if(code>=95)return "storm";
+  if((code>=51&&code<=67)||(code>=80&&code<=82))return "rain";
+  if((code>=71&&code<=77)||(code===85||code===86))return "snow";
+  if(code===3)return "cloud";
+  if(code===2)return "partly";
+  return "sun";
+}
+function fmtHourLabel(mins){
+  var h=Math.floor((((Math.round(mins)%1440)+1440)%1440)/60)%24;
+  var ap=h>=12?"PM":"AM",hh=h%12;if(hh===0)hh=12;
+  return hh+" "+ap;
+}
+function renderForecasts(){
+  if(el.hourly&&S.hourly&&S.hourly.length){
+    var h="";
+    S.hourly.forEach(function(x){
+      h+='<div class="hcell'+(x.now?' now':'')+'"><span class="h">'+x.label+'</span><span class="i">'+(WICONS[x.key]||"")+'</span><span class="t">'+(x.temp==null?"—":Math.round(x.temp)+"°")+'</span></div>';
+    });
+    el.hourly.innerHTML=h;
+  }
+  if(el.daily&&S.daily&&S.daily.length){
+    var d="";
+    S.daily.forEach(function(x){
+      d+="<div class=\"dcell\"><span class=\"d\">"+x.label+'</span><span class="i">'+(WICONS[x.key]||"")+'</span>'
+        +"<span class=\"pop"+((x.pop==null||x.pop<20)?" hide":"")+"\">"+(x.pop==null?"":Math.round(x.pop)+"%")+"</span>"
+        +"<span class=\"spacer\"></span><span class=\"lo\">"+(x.lo==null?"—":Math.round(x.lo)+"°")+'</span><span class="hi">'
+        +(x.hi==null?"—":Math.round(x.hi)+"°")+'</span></div>';
+    });
+    el.daily.innerHTML=d;
+  }
+}
 /* ---------------- small inline icons ---------------- */
 var ICONS={
   sunrise:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M5.6 8.6 4.2 7.2M18.4 8.6l1.4-1.4M2 18h20M8 18a4 4 0 0 1 8 0M12 8l-2.5 2.5H13M12 8l2.5 2.5H11" transform="translate(0 2)"/></svg>',
@@ -775,19 +842,113 @@ function updateHUD(){
   el.sunrise.textContent=fmtTime(S.sr);
   el.sunset.textContent=fmtTime(S.ss);
 }
-var lastClockKey=-1,chimeHour=-1;
+/* ---------------- US federal holidays (upcoming list for the time pane) ---------------- */
+function nthWeekdayOfMonth(year,month,weekday,n){
+  // weekday: 0=Sun..6=Sat; n: 1=first .. 4=fourth, -1=last
+  var days=new Date(year,month+1,0).getDate(),count=0,res=null;
+  for(var d=1;d<=days;d++){
+    if(new Date(year,month,d).getDay()===weekday){
+      count++;res=new Date(year,month,d);
+      if(n>0&&count===n)return res;
+    }
+  }
+  return res;
+}
+function upcomingHolidays(from,howMany){
+  var y=from.getFullYear(),list=[];
+  list.push([new Date(y,0,1),"New Year's Day"]);
+  list.push([nthWeekdayOfMonth(y,0,1,3),"Martin Luther King Jr. Day"]);
+  list.push([nthWeekdayOfMonth(y,1,1,3),"Presidents' Day"]);
+  list.push([nthWeekdayOfMonth(y,4,1,-1),"Memorial Day"]);
+  list.push([new Date(y,5,19),"Juneteenth"]);
+  list.push([new Date(y,6,4),"Independence Day"]);
+  list.push([nthWeekdayOfMonth(y,8,1,1),"Labor Day"]);
+  list.push([nthWeekdayOfMonth(y,9,1,2),"Columbus Day"]);
+  list.push([new Date(y,10,11),"Veterans Day"]);
+  list.push([nthWeekdayOfMonth(y,10,4,4),"Thanksgiving"]);
+  list.push([new Date(y,11,25),"Christmas Day"]);
+  list.push([new Date(y+1,0,1),"New Year's Day"]);
+  list.sort(function(a,b){return a[0]-b[0];});
+  var today=new Date(y,from.getMonth(),from.getDate()),out=[];
+  for(var i=0;i<list.length&&out.length<howMany;i++){
+    if(list[i][0]>=today)out.push(list[i]);
+  }
+  return out;
+}
+function holidayText(){
+  var hols=upcomingHolidays(S.now,2);
+  if(!hols.length)return"";
+  var today=new Date(S.now.getFullYear(),S.now.getMonth(),S.now.getDate()),parts=[];
+  hols.forEach(function(h){
+    var diff=Math.round((h[0]-today)/86400000);
+    if(diff<=0)parts.push("Today: "+h[1]+"!");
+    else if(diff===1)parts.push("Tomorrow: "+h[1]);
+    else parts.push(h[1]+" in "+diff+" days");
+  });
+  return parts.join("  ·  ");
+}
+var lastClockKey=-1;
 function tickClock(){
-  var h,m,s;
-  if(PV.m!=null){ s=0; var mm=Math.floor(PV.m); h=Math.floor(mm/60); m=mm%60; }
-  else { h=S.now.getHours(); m=S.now.getMinutes(); s=S.now.getSeconds(); }
-  var key=((h*60)+m)*60+s;
+  var h,m;
+  if(PV.m!=null){var mm=Math.floor(PV.m);h=Math.floor(mm/60);m=mm%60;}
+  else{h=S.now.getHours();m=S.now.getMinutes();}
+  var key=h*60+m;
   if(key===lastClockKey)return;
   lastClockKey=key;
   var ap=h>=12?"PM":"AM",hh=h%12;if(hh===0)hh=12;
   el.time.firstChild.nodeValue=hh+":"+pad(m);
-  el.sec.textContent=pad(s)+" "+ap;
+  el.ampm.textContent=ap;
   el.date.textContent=S.now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
-  if(PV.m==null && m===0 && (s===0||s===1) && chimeHour!==h){chimeHour=h;playSfx("chime",0.45);} // hourly chime (real time only)
+  el.holiday.textContent=holidayText();
+}
+var chimeHour=-1;
+function checkChime(){
+  if(PV.m!=null)return;
+  var d=S.now,h=d.getHours(),m=d.getMinutes(),s=d.getSeconds();
+  if(m===0&&(s===0||s===1)&&chimeHour!==h){chimeHour=h;playSfx("chime",0.65);} // hourly chime (real time only)
+}
+/* ---------------- kid-friendly trivia (rotates every 30 s) ---------------- */
+var TRIVIA=[
+  "Honey never goes bad — pots found in ancient Egyptian tombs are over 3,000 years old and still perfectly good to eat!",
+  "Octopuses have three hearts and blue blood. Two hearts pump blood to the gills, and one pumps it to the rest of the body.",
+  "A group of flamingos is called a flamboyance. A group of otters is a romping. Nature has really fancy names!",
+  "Bananas are berries, but strawberries aren't. Botanists say bananas fit the rules for being a berry.",
+  "More than one million Earths could fit inside the Sun. It is about 109 times wider than our planet!",
+  "Snails can sleep for more than three years in a row — they do it when it's dry and food is scarce.",
+  "A giraffe's neck has exactly 7 bones — the same number as yours. Each one is just much, much bigger.",
+  "Butterflies taste with their feet. Sensors in their feet tell them if a leaf is a good place to lay eggs.",
+  "Lightning is about 5 times hotter than the surface of the Sun — a single bolt can reach 30,000 °C!",
+  "By weight, your bones are stronger than steel — and much lighter than plastic.",
+  "A day on Venus is longer than a year on Venus. It spins so slowly that one full turn takes 243 Earth days.",
+  "Your heart beats about 100,000 times a day — over 2.5 billion times in a whole lifetime!",
+  "Sloths move so slowly that algae can grow in their fur, helping them blend right into the trees.",
+  "There are more trees on Earth than stars in the Milky Way — about 3 trillion trees versus 100 to 400 billion stars.",
+  "A shrimp's heart is in its head. Its tiny brain lives down in its body, right below the heart.",
+  "Cows have best friends! They get stressed when they are separated from their favorite buddy.",
+  "The smallest bone in your body is the stapes in your middle ear — it's smaller than a grain of rice.",
+  "Male penguins impress their dates by giving them a pebble. The best pebble wins the date!",
+  "A blue whale's tongue weighs about as much as an elephant.",
+  "Real raindrops don't look like cartoons. Falling fast, they're shaped more like tiny hamburgers.",
+  "Bees can recognize human faces — and they remember them for weeks!",
+  "The colossal squid has the biggest eyes of any animal — each one is over a foot across!",
+  "Kangaroos can't walk backwards. Their legs and heavy tail only let them go forward or stand still.",
+  "A cheetah can run faster than a drag race car — over 70 miles per hour!",
+  "Spider silk is stronger than steel of the same thickness — and much, much lighter.",
+  "Your brain has about 100 billion neurons, constantly zapping messages back and forth.",
+  "Some sea turtles live over 150 years. The oldest known turtle, Harriette, hatched in 1770!",
+  "The Moon is slowly drifting away from Earth — about an inch and a half every year.",
+  "Rainbows are actually full circles. You just can't see the whole circle from the ground.",
+  "A hummingbird's heart can beat more than 1,000 times per minute — over 16 times each second!",
+  "Bamboo is one of the fastest-growing plants on Earth — it can shoot up more than a foot in a single day.",
+  "Sharks are older than trees. Sharks have been swimming for about 450 million years!",
+  "A sneeze can blast droplets at over 100 miles per hour. That's why we cover our mouths!",
+  "The peregrine falcon is the fastest animal on the planet — it can dive at over 200 miles per hour!"
+];
+var triviaIdx=-1;
+function showTrivia(){
+  triviaIdx=(triviaIdx+1)%TRIVIA.length;
+  el.trivia.classList.remove("on");
+  setTimeout(function(){el.trivia.textContent=TRIVIA[triviaIdx];el.trivia.classList.add("on");},340);
 }
 /* ---------------- sound (real YoWindow ambience) ---------------- */
 var store={
@@ -809,7 +970,7 @@ function audioCtx(){
     if(!AC)return null;
     A.ctx=new AC();
     A.master=A.ctx.createGain();
-    A.master.gain.value=A.enabled?0.8:0;
+    A.master.gain.value=A.enabled?1:0;
     A.master.connect(A.ctx.destination);
   }
   return A.ctx;
@@ -847,22 +1008,22 @@ function updateLoops(){
   if(!A.unlocked||!A.ctx)return;
   var w=S.weather,night=S.sky?S.sky.night:0,light=S.sky?S.sky.light:0;
   // rain dominates
-  setLoopVol("rain",w.precip==="rain"?0.4:0);
+  setLoopVol("rain",w.precip==="rain"?0.55:0);
   // snow ambience (soft tinkle while snowing)
-  setLoopVol("snowdrop",w.precip==="snow"?0.12:0);
+  setLoopVol("snowdrop",w.precip==="snow"?0.16:0);
   // brook on bright days
-  setLoopVol("brook",light>0.35&&w.precip!=="rain"?0.13:0);
+  setLoopVol("brook",light>0.35&&w.precip!=="rain"?0.18:0);
   // wind always, scaled by wind speed
-  setLoopVol("wind",0.05+0.28*clamp(w.wind/35,0,1));
+  setLoopVol("wind",0.07+0.35*clamp(w.wind/35,0,1));
   // crickets at night (warm months)
-  var cr=(night>0.55&&(S.season==="spring"||S.season==="summer"||S.season==="naked"))?0.2:0;
+  var cr=(night>0.55&&(S.season==="spring"||S.season==="summer"||S.season==="naked"))?0.28:0;
   setLoopVol("crickets",cr);
 }
 function playSfx(name,vol){
   if(!A.unlocked||!A.enabled)return;
   var ctx=audioCtx(); if(!ctx||!A.buffers[name])return;
   var src=ctx.createBufferSource();src.buffer=A.buffers[name];
-  var g=ctx.createGain();g.gain.value=vol||0.5;
+  var g=ctx.createGain();g.gain.value=vol||0.7;
   var pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
   src.connect(g);
   if(pan){pan.pan.value=rand(-0.6,0.6);g.connect(pan);pan.connect(A.master);}else g.connect(A.master);
@@ -870,7 +1031,7 @@ function playSfx(name,vol){
 }
 function playThunder(){
   if(!A.unlocked||!A.enabled)return;
-  setTimeout(function(){playSfx(Math.random()<0.5?"thunder1":"thunder3",0.55);},rand(700,3500));
+  setTimeout(function(){playSfx(Math.random()<0.5?"thunder1":"thunder3",0.75);},rand(700,3500));
 }
 function unlockAudio(){
   if(A.unlocked)return;
@@ -961,12 +1122,12 @@ function weatherURL(){
   return "https://api.open-meteo.com/v1/forecast"
     +"?latitude="+CFG.lat+"&longitude="+CFG.lng
     +"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m"
-    +"&hourly=visibility"
-    +"&daily=sunrise,sunset,uv_index_max"
+    +"&hourly=temperature_2m,weather_code,precipitation_probability,visibility"
+    +"&daily=sunrise,sunset,uv_index_max,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
     +"&timezone="+encodeURIComponent(CFG.tz)
     +"&temperature_unit="+(f?"fahrenheit":"celsius")
     +"&wind_speed_unit="+(f?"mph":"kmh")
-    +"&forecast_days=1";
+    +"&forecast_days=7";
 }
 function isoMins(s){var m=String(s).match(/T(\d{2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null;}
 var wRetryTimer=null;
@@ -984,6 +1145,33 @@ function fetchWeather(){
     var ss=d&&d.sunset&&d.sunset[0]!=null?isoMins(d.sunset[0]):null;
     if(sr!=null)S.sr=sr;
     if(ss!=null)S.ss=ss;
+    // 12 hourly cells starting at the current hour (API times are local)
+    var hArr=null;
+    if(j.hourly&&j.hourly.time){
+      var hIdx=new Date().getHours();
+      if(hIdx>=0&&hIdx<j.hourly.time.length){
+        hArr=[];
+        for(var hk=hIdx;hk<Math.min(hIdx+12,j.hourly.time.length);hk++){
+          hArr.push({label:hk===hIdx?"Now":fmtHourLabel(isoMins(j.hourly.time[hk])),
+            key:wxKeyFromCode(j.hourly.weather_code[hk]),
+            temp:j.hourly.temperature_2m[hk],now:hk===hIdx});
+        }
+      }
+    }
+    // 7-day forecast
+    var dArr=null;
+    if(d&&d.time){
+      dArr=[];
+      for(var di=0;di<Math.min(7,d.time.length);di++){
+        dArr.push({label:di===0?"Today":new Date(d.time[di]+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"}),
+          key:wxKeyFromCode(d.weather_code?d.weather_code[di]:0),
+          hi:d.temperature_2m_max?d.temperature_2m_max[di]:null,
+          lo:d.temperature_2m_min?d.temperature_2m_min[di]:null,
+          pop:d.precipitation_probability_max?d.precipitation_probability_max[di]:null});
+      }
+    }
+    S.hourly=hArr;S.daily=dArr;
+    renderForecasts();
     S.weather={
       temp:c.temperature_2m,feels:c.apparent_temperature,code:c.weather_code|0,
       wind:c.wind_speed_10m,windDir:c.wind_direction_10m,humidity:c.relative_humidity_2m,
@@ -1037,6 +1225,7 @@ function tick(ts){
   updateLightning(dt,t); // bolts + thunder
   drawLightning();       // bolt sprite + white flash (on top)
   tickClock();
+  checkChime();
   if(t-lastLoopAt>5){lastLoopAt=t;updateLoops();} // re-balance ambience a few times a minute
   lastFrame=Date.now();
   requestAnimationFrame(tick);
@@ -1058,6 +1247,9 @@ function init(){
   setSeason(S.season);
   applyScene();
   updateHUD();
+  // trivia: show the first fact, then rotate every 60 s
+  triviaIdx=0;el.trivia.textContent=TRIVIA[0];el.trivia.classList.add("on");
+  setInterval(showTrivia,60000);
   initSound();
   fetchWeather();
   setInterval(function(){fetchWeather();},CFG.refreshMs);

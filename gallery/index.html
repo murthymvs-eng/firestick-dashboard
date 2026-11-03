@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fire Stick — Scene Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a1030; --panel:#111a38; --panel2:#0e1630; --line:rgba(255,255,255,.09);
+    --txt:#eef2ff; --muted:#9aa7d4; --accent:#7ea8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #16224e, var(--bg) 60%);
+    color:var(--txt);-webkit-font-smoothing:antialiased;padding:0 0 60px;
+  }
+  header{
+    position:sticky;top:0;z-index:20;padding:18px 22px 14px;
+    background:linear-gradient(180deg, rgba(10,16,48,.96), rgba(10,16,48,.82));
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  }
+  header h1{font-size:clamp(20px,2.4vw,30px);font-weight:900;margin:0;letter-spacing:.3px}
+  header p{margin:4px 0 0;color:var(--muted);font-weight:700;font-size:clamp(12px,1.2vw,15px)}
+  #tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .tab{
+    cursor:pointer;user-select:none;font-weight:800;font-size:14px;padding:7px 16px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--muted);transition:all .15s;
+  }
+  .tab:hover{color:var(--txt);border-color:rgba(255,255,255,.25)}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#0a1030}
+  main{max-width:1820px;margin:0 auto;padding:22px}
+  .season{margin-bottom:34px}
+  .season[hidden]{display:none}
+  .season-head{display:flex;align-items:baseline;gap:12px;margin:0 2px 12px}
+  .season-head h2{font-size:clamp(18px,2vw,26px);font-weight:900;margin:0}
+  .season-head .swatch{width:14px;height:14px;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.25) inset}
+  .grid{
+    display:grid;grid-template-columns:128px repeat(7, minmax(150px, 1fr));gap:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;
+    overflow-x:auto;
+  }
+  .colhead{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    text-align:center;font-weight:800;font-size:13px;color:var(--txt);padding:6px 4px;
+    min-height:44px;
+  }
+  .colhead .t{color:var(--muted);font-size:12px;font-weight:700}
+  .corner{display:flex;align-items:center;justify-content:center;color:var(--muted);
+    font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;padding:6px 4px}
+  .rowhead{
+    display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 10px;border-radius:10px;
+    background:var(--panel2);border:1px solid var(--line);
+  }
+  .rowhead .tl{font-weight:900;font-size:14px}
+  .rowhead .tm{font-weight:700;font-size:12px;color:var(--muted)}
+  .cell{border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.08);
+    transition:transform .12s}
+  .cell:hover{transform:scale(1.015)}
+  .cell img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+  .cap{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;
+    background:var(--panel2);font-weight:800;font-size:12px;color:var(--txt)}
+  .cap .w{color:var(--muted);font-weight:700}
+  footer{max-width:1820px;margin:0 auto;padding:0 22px;color:var(--muted);font-size:12px;font-weight:700;
+    line-height:1.6}
+  footer code{background:var(--panel2);padding:1px 6px;border-radius:6px;color:var(--txt);
+    border:1px solid var(--line)}
+  @media (max-width:760px){
+    .grid{grid-template-columns:88px repeat(7, minmax(120px,1fr))}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Fire Stick Dashboard — Scene Preview</h1>
+    <p>4 seasons &times; 4 times of day &times; 7 weather conditions &middot; 112 captures &middot; rendered at 1280&times;720</p>
+    <div id="tabs"></div>
+  </header>
+
+  <main id="sections"></main>
+
+  <footer>
+    Preview captures of <code>index.html</code> using the URL params
+    <code>?season=spring|summer|autumn|winter</code> &middot; <code>&t=HH:MM</code> &middot;
+    <code>&w=clear|partly|cloudy|fog|rain|snow|storm</code>.
+    Times shown: Night 01:00, Dawn 06:30, Midday 13:00, Dusk 18:30. Temperatures are the deterministic
+    preset values (not live weather).
+  </footer>
+
+<script>
+(function(){
+  "use strict";
+  var seasons=[
+    {id:"spring", name:"Spring", color:"#ff96b9"},
+    {id:"summer", name:"Summer", color:"#ffdc78"},
+    {id:"autumn", name:"Autumn", color:"#e8783c"},
+    {id:"winter", name:"Winter", color:"#eaf2ff"}
+  ];
+  var times=[
+    {id:"0100", label:"Night",  clock:"01:00"},
+    {id:"0630", label:"Dawn",   clock:"06:30"},
+    {id:"1300", label:"Midday", clock:"13:00"},
+    {id:"1830", label:"Dusk",   clock:"18:30"}
+  ];
+  var weathers=[
+    {id:"clear",  name:"Clear",     temp:24},
+    {id:"partly", name:"Partly",    temp:19},
+    {id:"cloudy", name:"Overcast",  temp:15},
+    {id:"fog",    name:"Fog",       temp:11},
+    {id:"rain",   name:"Rain",      temp:13},
+    {id:"snow",   name:"Snow",      temp:1},
+    {id:"storm",  name:"Storm",     temp:16}
+  ];
+  function el(tag, cls, html){
+    var n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(html!=null)n.innerHTML=html;
+    return n;
+  }
+  var root=document.getElementById("sections");
+  seasons.forEach(function(s){
+    var sec=el("section","season");
+    sec.id="season-"+s.id;
+    var head=el("div","season-head");
+    var sw=el("span","swatch",null); sw.style.background=s.color; head.appendChild(sw);
+    head.appendChild(el("h2",null,s.name));
+    head.appendChild(el("span","",'<span style="color:var(--muted);font-weight:800;font-size:13px">time &darr; &middot; weather &rarr;</span>'));
+    sec.appendChild(head);
+    var grid=el("div","grid");
+    grid.appendChild(el("div","corner","Time / Weather"));
+    weathers.forEach(function(w){
+      grid.appendChild(el("div","colhead", w.name+'<span class="t">'+w.temp+'&deg;F</span>'));
+    });
+    times.forEach(function(t){
+      grid.appendChild(el("div","rowhead", '<span class="tl">'+t.label+'</span><span class="tm">'+t.clock+'</span>'));
+      weathers.forEach(function(w){
+        var cell=el("div","cell");
+        var img=document.createElement("img");
+        img.src=s.id+"-"+t.id+"-"+w.id+".png";
+        img.alt=s.name+" "+t.label+" "+w.name;
+        img.loading="lazy";
+        cell.appendChild(img);
+        cell.appendChild(el("div","cap", '<span class="w">'+w.name+'</span><span>'+w.temp+'&deg;F</span>'));
+        grid.appendChild(cell);
+      });
+    });
+    sec.appendChild(grid);
+    root.appendChild(sec);
+  });
+  var tabs=document.getElementById("tabs");
+  function makeTab(label, filter){
+    var b=el("div","tab",label);
+    b.addEventListener("click",function(){
+      document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      seasons.forEach(function(s){
+        document.getElementById("season-"+s.id).hidden = (filter!=="all" && filter!==s.id);
+      });
+    });
+    return b;
+  }
+  tabs.appendChild(makeTab("All","all")).classList.add("active");
+  seasons.forEach(function(s){ tabs.appendChild(makeTab(s.name, s.id)); });
+})();
+</script>
+</body>
+</html>

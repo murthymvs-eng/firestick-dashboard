@@ -1,0 +1,14 @@
+# local tooling / scripts
+__pycache__/
+*.py
+*.log
+*.err
+.clinerules
+
+# dev screenshots & scratch files (underscore-prefixed)
+_*
+
+# archived snapshots + asset backups
+archive/
+assets/_original_sheets/
+assets/_v1.1_backup/

@@ -47,6 +47,7 @@
     var root = document.documentElement;
     root.dataset.season = S.season;
     root.dataset.slot = S.slot;
+    root.dataset.scene = String(S.scene || 1);
     root.dataset.weather = (S.weather && S.weather.key) || "";
     if (!previewMode) S._dayKey = S.now.getFullYear() + "-" + S.now.getMonth() + "-" + S.now.getDate();
     H.renderAll(S);
@@ -126,10 +127,14 @@
 
     var slot = D.slotAt(now, D.CFG.lat, D.CFG.lng).slot;
     var season = D.seasonForDate(now);
-    if (slot !== S.slot || season !== S.season) {
+    var scene = D.sceneFor(now);
+    if (slot !== S.slot || season !== S.season || scene !== S.scene) {
+      var sceneMoved = scene !== S.scene;
       S.slot = slot;
       S.season = season;
+      S.scene = scene;
       applyState(S);
+      if (sceneMoved) SC.preloadNext(season, slot, scene);
     }
 
     checkChime(now);
@@ -143,7 +148,7 @@
     var soon = new Date(now.getTime() + 25 * 60000);
     var fSlot = D.slotAt(soon, D.CFG.lat, D.CFG.lng).slot;
     var fSeason = D.seasonForDate(soon);
-    if (fSlot !== S.slot || fSeason !== S.season) SC.preload(fSeason, fSlot);
+    if (fSlot !== S.slot || fSeason !== S.season) SC.preload(fSeason, fSlot, D.sceneFor(soon));
   }
 
   /* ---------------- kiosk plumbing ---------------- */
@@ -225,9 +230,11 @@
     // hourly weather refresh (live only)
     setInterval(function () { if (liveMode) refreshLive(true); }, D.CFG.refreshMs);
 
-    // idle prefetch: other three slots of the current season
+    // idle prefetch: the other three slots of the current scene (+ the next rotation target in live mode)
     setTimeout(function () {
-      if (S) SC.preloadSeason(S.season, S.slot);
+      if (!S) return;
+      SC.preloadSeason(S.season, S.scene || 1, S.slot);
+      if (liveMode) SC.preloadNext(S.season, S.slot, S.scene || 1);
     }, 4000);
 
     // kiosk plumbing

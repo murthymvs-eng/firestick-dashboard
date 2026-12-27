@@ -1,23 +1,44 @@
 #!/usr/bin/env python3
-"""Grade the four season masters into dawn / day / golden / night plates.
+"""Grade the season scene masters into dawn / day / golden / night plates.
 
-Deterministic: same master + same recipe -> same plate. Outputs 16 WebPs into assets/plates/.
+Three distinct landscape compositions per season (12 scenes) x 4 lighting slots = 48 WebPs:
+assets/plates/<season>-<slot>-<1|2|3>.webp. Deterministic: same master + recipe -> same plate.
 Usage: python3 _tools/grade_plates.py [--preview]
 """
-import os, sys, json
+import os, sys, glob
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "_tools", "plates-src")
+CAND = os.path.join(SRC, "candidates")
 OUT = os.path.join(ROOT, "assets", "plates")
 os.makedirs(OUT, exist_ok=True)
 
+SEASONS = ["winter", "spring", "summer", "autumn"]
+
+# Scene 1 keeps the original graded masters; scenes 2-3 use the alternate season candidates.
 MASTERS = {
-    "winter": os.path.join(SRC, "ref-winter-master.png"),
-    "spring": os.path.join(SRC, "ref-spring-master.png"),
-    "summer": os.path.join(SRC, "ref-summer-master.png"),
-    "autumn": os.path.join(SRC, "ref-golden-master.png"),
+    "winter": [
+        os.path.join(SRC, "ref-winter-master.png"),
+        os.path.join(CAND, "win-b_00001_.png"),
+        os.path.join(CAND, "win-c_00001_.png"),
+    ],
+    "spring": [
+        os.path.join(SRC, "ref-spring-master.png"),
+        os.path.join(CAND, "spr-b_00001_.png"),
+        os.path.join(CAND, "spr-c_00001_.png"),
+    ],
+    "summer": [
+        os.path.join(SRC, "ref-summer-master.png"),
+        os.path.join(CAND, "sum-b_00001_.png"),
+        os.path.join(CAND, "sum-c_00001_.png"),
+    ],
+    "autumn": [
+        os.path.join(SRC, "ref-golden-master.png"),
+        os.path.join(CAND, "aut-a_00001_.png"),
+        os.path.join(CAND, "aut-b_00001_.png"),
+    ],
 }
 
 rng = np.random.default_rng(20261226)
@@ -151,9 +172,16 @@ def build(season, slot, a, xx, yy):
 
 def main():
     preview_only = "--preview" in sys.argv
-    sheet = None
-    for si, season in enumerate(["winter", "spring", "summer", "autumn"]):
-        im = Image.open(MASTERS[season]).convert("RGB").resize((1536, 864), Image.LANCZOS)
+    scenes = [(s, i + 1) for s in SEASONS for i in range(len(MASTERS[s]))]
+    tw, th = 480, 270
+    sheet = Image.new("RGB", (tw * 4, th * len(scenes)), (8, 10, 16))
+    big = Image.new("RGB", (640 * 4, 360 * len(scenes)), (8, 10, 16))
+    expected = set()
+    for row, (season, scene) in enumerate(scenes):
+        src = MASTERS[season][scene - 1]
+        if not os.path.exists(src):
+            raise SystemExit("missing master: " + src + " (run _tools/gen_plates.py first)")
+        im = Image.open(src).convert("RGB").resize((1536, 864), Image.LANCZOS)
         a = to_f(im)
         h, w, _ = a.shape
         yy = np.linspace(0, 1, h, dtype=np.float32)[:, None]
@@ -161,24 +189,24 @@ def main():
         for ti, slot in enumerate(SLOTS):
             x = build(season, slot, a, xx, yy)
             out = to_im(x)
+            name = f"{season}-{slot}-{scene}.webp"
+            expected.add(name)
             if not preview_only:
-                dst = os.path.join(OUT, f"{season}-{slot}.webp")
+                dst = os.path.join(OUT, name)
                 out.save(dst, "WEBP", quality=80, method=6)
-                print(f"{season}-{slot}.webp {os.path.getsize(dst)//1024} KB", flush=True)
-            if sheet is None:
-                tw, th = 480, 270
-                sheet = Image.new("RGB", (tw * 4, th * 4), (8, 10, 16))
-            sheet.paste(out.resize((480, 270), Image.LANCZOS), (ti * 480, si * 270))
+                print(f"{name} {os.path.getsize(dst)//1024} KB", flush=True)
+            sheet.paste(out.resize((tw, th), Image.LANCZOS), (ti * tw, row * th))
+            if not preview_only:
+                big.paste(out.resize((640, 360), Image.LANCZOS), (ti * 640, row * 360))
     sheet.save(os.path.join(SRC, "graded-sheet.jpg"), quality=90)
     if not preview_only:
-        # contact sheet at higher resolution too (2 cols x 2 rows of 4-slot strips is too wide; use 4x4 at 640x360)
-        big = Image.new("RGB", (640 * 4, 360 * 4), (8, 10, 16))
-        for si, season in enumerate(["winter", "spring", "summer", "autumn"]):
-            for ti, slot in enumerate(SLOTS):
-                im = Image.open(os.path.join(OUT, f"{season}-{slot}.webp")).resize((640, 360), Image.LANCZOS)
-                big.paste(im, (ti * 640, si * 360))
+        # drop plates from older layouts (e.g. the single-scene <season>-<slot>.webp set)
+        for old in glob.glob(os.path.join(OUT, "*.webp")):
+            if os.path.basename(old) not in expected:
+                os.remove(old)
+                print("removed stale", os.path.basename(old), flush=True)
         big.save(os.path.join(SRC, "graded-sheet-big.jpg"), quality=88)
-    print("sheet done")
+    print(f"sheet done ({len(expected)} plates)")
 
 if __name__ == "__main__":
     main()

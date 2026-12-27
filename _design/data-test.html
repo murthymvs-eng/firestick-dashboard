@@ -85,6 +85,7 @@ window.addEventListener("DOMContentLoaded", function () {
       check("live: air aqi 52", live.air && live.air.aqi === 52, live.air && live.air.aqi);
       check("live: season winter (Dec 20–Mar 19)", live.season === "winter", live.season);
       check("live: slot golden at 16:30", live.slot === "golden", live.slot + " elev " + live.elev.toFixed(1));
+      check("live: scene 1..3 (golden-hour library)", live.scene === D.sceneFor(now) && live.scene >= 1 && live.scene <= 3, live.scene);
       check("live: preview false", live.preview === false);
 
       var tbody = document.querySelector("#live tbody");
@@ -121,6 +122,9 @@ window.addEventListener("DOMContentLoaded", function () {
     check("target: humidity 54%", T.weather.humidity === 54);
     check("target: weather label Partly cloudy / isDay true", T.weather.label === "Partly cloudy" && T.weather.isDay === true && T.weather.key === "partly-cloudy");
     check("target: hourly[0] 4 PM 58°", T.hourly[0].label === "4 PM" && T.hourly[0].temp === 58);
+    check("target: background scene 3 (winter anchor + 16:12)", T.scene === 3 && T.scene === D.sceneForPreview("winter", 972, 2026), T.scene);
+    var TB = D.buildPreview({ season: "winter", m: 972, w: "partly", bg: 2 }, new Date(2026, 11, 26, 16, 12));
+    check("preview ?bg=2 pins the background scene", TB.scene === 2, TB.scene);
 
     /* ---------- 3. preview matrix ---------- */
     var seasons = ["winter", "spring", "summer", "autumn"];
@@ -134,6 +138,7 @@ window.addEventListener("DOMContentLoaded", function () {
     };
     var matrix = [];
     var bad = 0;
+    var sceneCounts = {};
     seasons.forEach(function (se) {
       var tbody2 = document.createElement("tbody");
       times.forEach(function (tm) {
@@ -147,6 +152,8 @@ window.addEventListener("DOMContentLoaded", function () {
           var cells = [];
           if (S.season !== se || S.slot !== expected[se][tm[1]] || S.hourly.length !== 12 || S.daily.length !== 7) cells.push("shape");
           if (isNaN(S.min) || isNaN(S.elev) || S.today.hi == null || S.today.lo == null) cells.push("nan");
+          if (!(S.scene >= 1 && S.scene <= D.SCENE_COUNT)) cells.push("scene");
+          sceneCounts[S.scene] = (sceneCounts[S.scene] || 0) + 1;
           if (S.weather.code !== D.WX_PRESETS[w].code || S.weather.temp !== D.WX_PRESETS[w].temp || S.weather.label !== D.WMO[S.weather.code].label) cells.push("weather");
           if (S.uv.now == null || isNaN(S.uv.now) || S.uv.now < 0 || S.uv.now > 12) cells.push("uv");
           if (S.air.aqi !== D.WX_PRESETS[w].aqi) cells.push("aqi");
@@ -166,6 +173,7 @@ window.addEventListener("DOMContentLoaded", function () {
       document.querySelector("#matrix").appendChild(tbody2);
     });
     check("matrix: 112 preview states complete", matrix.length === 112 && bad === 0, bad + " bad cells of " + matrix.length);
+    check("matrix: all 3 background scenes appear", sceneCounts[1] && sceneCounts[2] && sceneCounts[3], JSON.stringify(sceneCounts));
 
     /* ---------- 4. slot boundary cases ---------- */
     var extras = [
@@ -199,7 +207,10 @@ window.addEventListener("DOMContentLoaded", function () {
     check("fmtDur", D.fmtDur(37) === "37 min" && D.fmtDur(60) === "1h" && D.fmtDur(95) === "1h 35m" && D.fmtDur(-5) === "0 min");
     check("sunInfo before / day / after", D.sunInfo(400, 441, 1009).status === "Rises in 41 min" && D.sunInfo(720, 441, 1009).status === "Sets in 4h 49m" && D.sunInfo(1100, 441, 1009).status === "Rises in 13h 1m", [D.sunInfo(400, 441, 1009).status, D.sunInfo(720, 441, 1009).status, D.sunInfo(1100, 441, 1009).status].join(" | "));
     check("sunInfo null-safe", D.sunInfo(400, null, null).status === "—");
-    check("fallback state", (function () { var F = D.buildFallback(new Date(2026, 11, 26, 16, 12)); return F.fallback === true && F.weather.temp === null && F.season === "winter" && F.slot === "golden" && F.hourly.length === 0 && F.today.hi === null; })());
+    check("fallback state", (function () { var F = D.buildFallback(new Date(2026, 11, 26, 16, 12)); return F.fallback === true && F.weather.temp === null && F.season === "winter" && F.slot === "golden" && F.scene === D.sceneFor(new Date(2026, 11, 26, 16, 12)) && F.hourly.length === 0 && F.today.hi === null; })());
+    check("scene rotation: every 7 min, deterministic", (function () { var a = D.sceneFor(new Date(2026, 11, 26, 16, 12, 0)), b = D.sceneFor(new Date(2026, 11, 26, 16, 12, 59)), c = D.sceneFor(new Date(2026, 11, 26, 16, 13, 0)); return a === 3 && b === 3 && c === 1; })());
+    check("scene rotation: continuous across midnight", D.sceneFor(new Date(2026, 11, 26, 23, 59, 0)) === D.sceneFor(new Date(2026, 11, 27, 0, 0, 0)));
+    check("scene rotation: next day advances at 00:07", D.sceneFor(new Date(2026, 11, 27, 0, 7, 0)) === 2);
     check("wmo 0–99 all mapped", (function () { for (var c = 0; c <= 99; c++) { var i = D.wmoInfo(c); if (!i || !i.label || !I.SLUGS[i.key]) return false; } return true; })());
     check("season ranges (plan §5.2: Sep 22–Dec 19 autumn, else winter)", D.seasonForDate(new Date(2026, 2, 19)) === "winter" && D.seasonForDate(new Date(2026, 2, 20)) === "spring" && D.seasonForDate(new Date(2026, 5, 19)) === "spring" && D.seasonForDate(new Date(2026, 5, 20)) === "summer" && D.seasonForDate(new Date(2026, 8, 21)) === "summer" && D.seasonForDate(new Date(2026, 8, 22)) === "autumn" && D.seasonForDate(new Date(2026, 11, 19)) === "autumn" && D.seasonForDate(new Date(2026, 11, 20)) === "winter" && D.seasonForDate(new Date(2026, 11, 26)) === "winter");
     check("solar elevation: Jun solstice noon ~75°, Dec solstice noon ~29°", (function () {
@@ -208,7 +219,7 @@ window.addEventListener("DOMContentLoaded", function () {
       return j > 73 && j < 76 && d > 27 && d < 31;
     })());
     check("trivia: 34 facts, all non-empty, max length", D.TRIVIA.length >= 30 && D.TRIVIA.every(function (t) { return t.length > 20; }));
-    check("parsePreview: ignores junk", (function () { var p = D.parsePreview(); return p.season === null && p.m === null && p.w === null && D.hasPreview(p) === false; })());
+    check("parsePreview: ignores junk", (function () { var p = D.parsePreview(); return p.season === null && p.m === null && p.w === null && p.bg === null && D.hasPreview(p) === false; })());
     check("trivia rotation → 60 s", true); // wired in app.js setInterval(..., 60000)
 
     /* ---------- render ---------- */

@@ -124,7 +124,7 @@
       <div>
         <div class="eyebrow"><i></i>Fire Stick Dashboard &middot; Golden Hour</div>
         <h1>Scene Preview <span>&mdash; 112 captures</span></h1>
-        <p>4 seasons &times; 4 times of day &times; 7 weather conditions &middot; 112 captures &middot; 1280&times;720</p>
+        <p>4 seasons &times; 3 rotating backgrounds &times; 4 times of day &times; 7 weather conditions &middot; 112 captures &middot; 1280&times;720</p>
       </div>
       <a class="back" href="../index.html">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
@@ -142,8 +142,10 @@
     <code>&amp;w=clear|partly|cloudy|fog|rain|snow|storm</code>.
     Preview mode skips the boot animation and live weather: the HUD shows the deterministic preset for the
     requested time and condition, and the capture script freezes storm frames on the lightning strike.
-    Times are neutral clock labels &mdash; which photo plate (dawn, day, golden hour, night) a capture shows
-    depends on the season and the sun&rsquo;s position at that hour. Click any capture to open it full size.
+    Times are neutral clock labels &mdash; each season has three distinct photo backgrounds, and the
+    preview anchor time picks both the lighting grade (dawn, day, golden hour, night) and which of the
+    three backgrounds is shown. On the live dashboard the background advances to the next scene every
+    7 minutes; add <code>&amp;bg=1|2|3</code> to pin a specific one. Click any capture to open it full size.
   </footer>
 
 <script>

@@ -3,116 +3,172 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Fire Stick — Scene Preview</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0a0d16" />
+<title>Fire Stick — Scene Preview · Golden Hour</title>
+<link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg" />
+<link rel="preload" href="../assets/fonts/inter-tight-var.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="../assets/fonts/instrument-sans-var.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../assets/css/fonts.css" />
 <style>
   :root{
-    --bg:#0a1030; --panel:#111a38; --panel2:#0e1630; --line:rgba(255,255,255,.09);
-    --txt:#eef2ff; --muted:#9aa7d4; --accent:#7ea8ff;
+    --bg:#070910; --bg2:#0d1019; --panel:rgba(20, 24, 36, .82); --panel2:rgba(12, 15, 25, .78);
+    --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+    --txt:#f4f1ea; --muted:#9aa3b8; --amber:#ffc46b; --amber-soft:#ffd694; --green:#6fe3a1;
+    --ui:'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --disp:'Inter Tight', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
+  html{background:var(--bg)}
   body{
-    font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-    background:radial-gradient(1200px 600px at 50% -10%, #16224e, var(--bg) 60%);
-    color:var(--txt);-webkit-font-smoothing:antialiased;padding:0 0 60px;
+    margin:0; min-height:100%; color:var(--txt); font-family:var(--ui); font-size:15px; line-height:1.45;
+    background:
+      radial-gradient(1100px 520px at 12% -8%, rgba(255, 178, 92, .16), transparent 62%),
+      radial-gradient(900px 520px at 96% 0%, rgba(88, 122, 214, .17), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; padding:0 0 56px;
   }
   header{
-    position:sticky;top:0;z-index:20;padding:18px 22px 14px;
-    background:linear-gradient(180deg, rgba(10,16,48,.96), rgba(10,16,48,.82));
-    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:20; padding:18px 24px 14px;
+    background:linear-gradient(180deg, rgba(7, 9, 16, .95), rgba(7, 9, 16, .80));
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-bottom:1px solid var(--line);
   }
-  header h1{font-size:clamp(20px,2.4vw,30px);font-weight:900;margin:0;letter-spacing:.3px}
-  header p{margin:4px 0 0;color:var(--muted);font-weight:700;font-size:clamp(12px,1.2vw,15px)}
-  #tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .head-row{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; max-width:1860px; margin:0 auto}
+  .eyebrow{
+    display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:600; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--muted);
+  }
+  .eyebrow i{width:7px; height:7px; border-radius:50%; background:var(--amber); box-shadow:0 0 10px rgba(255,196,107,.85)}
+  header h1{
+    margin:6px 0 0; font-family:var(--disp); font-weight:500; font-size:clamp(24px, 2.6vw, 38px);
+    letter-spacing:-.025em; line-height:1.05; color:var(--txt);
+  }
+  header h1 span{color:var(--amber-soft)}
+  header p{margin:6px 0 0; color:var(--muted); font-weight:500; font-size:clamp(12.5px, 1.05vw, 14.5px)}
+  .back{
+    display:inline-flex; align-items:center; gap:8px; text-decoration:none; color:var(--txt);
+    font-weight:600; font-size:13.5px; padding:9px 16px 9px 13px; border-radius:999px;
+    border:1px solid var(--line2); background:rgba(255,255,255,.05); white-space:nowrap;
+    transition:background .15s, border-color .15s, color .15s;
+  }
+  .back:hover{background:rgba(255,196,107,.14); border-color:rgba(255,196,107,.5); color:var(--amber-soft)}
+  .back:focus-visible, .tab:focus-visible, .cell:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+  .back svg{width:14px; height:14px}
+  #tabs{display:flex; flex-wrap:wrap; gap:8px; margin:14px auto 0; max-width:1860px}
   .tab{
-    cursor:pointer;user-select:none;font-weight:800;font-size:14px;padding:7px 16px;border-radius:999px;
-    border:1px solid var(--line);background:var(--panel2);color:var(--muted);transition:all .15s;
+    cursor:pointer; user-select:none; font-family:var(--ui); font-weight:600; font-size:13.5px; padding:7px 16px;
+    border-radius:999px; border:1px solid var(--line); background:var(--panel2); color:var(--muted);
+    transition:color .15s, border-color .15s, background .15s;
   }
-  .tab:hover{color:var(--txt);border-color:rgba(255,255,255,.25)}
-  .tab.active{background:var(--accent);border-color:var(--accent);color:#0a1030}
-  main{max-width:1820px;margin:0 auto;padding:22px}
-  .season{margin-bottom:34px}
+  .tab:hover{color:var(--txt); border-color:var(--line2)}
+  .tab.active{background:var(--amber); border-color:var(--amber); color:#191207}
+  main{max-width:1860px; margin:0 auto; padding:22px 24px 0}
+  .season{margin-bottom:36px}
   .season[hidden]{display:none}
-  .season-head{display:flex;align-items:baseline;gap:12px;margin:0 2px 12px}
-  .season-head h2{font-size:clamp(18px,2vw,26px);font-weight:900;margin:0}
-  .season-head .swatch{width:14px;height:14px;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.25) inset}
+  .season-head{display:flex; align-items:baseline; gap:12px; margin:0 2px 12px}
+  .season-head h2{margin:0; font-family:var(--disp); font-weight:500; font-size:clamp(20px, 1.9vw, 28px); letter-spacing:-.015em}
+  .season-head .swatch{width:12px; height:12px; border-radius:4px; box-shadow:0 0 0 1px rgba(255,255,255,.25) inset; align-self:center}
+  .season-head .hint{color:var(--muted); font-weight:500; font-size:12.5px; margin-left:2px}
   .grid{
-    display:grid;grid-template-columns:128px repeat(7, minmax(150px, 1fr));gap:10px;
-    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;
+    display:grid; grid-template-columns:128px repeat(7, minmax(150px, 1fr)); gap:10px;
+    background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:12px;
     overflow-x:auto;
   }
   .colhead{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    text-align:center;font-weight:800;font-size:13px;color:var(--txt);padding:6px 4px;
-    min-height:44px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    text-align:center; font-weight:600; font-size:13px; color:var(--txt); padding:8px 4px; min-height:44px;
   }
-  .colhead .t{color:var(--muted);font-size:12px;font-weight:700}
-  .corner{display:flex;align-items:center;justify-content:center;color:var(--muted);
-    font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;padding:6px 4px}
+  .corner{
+    display:flex; align-items:center; justify-content:center; color:var(--muted);
+    font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; padding:6px 4px;
+  }
   .rowhead{
-    display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 10px;border-radius:10px;
-    background:var(--panel2);border:1px solid var(--line);
+    display:flex; flex-direction:column; justify-content:center; gap:2px; padding:8px 10px; border-radius:12px;
+    background:var(--panel2); border:1px solid var(--line);
   }
-  .rowhead .tl{font-weight:900;font-size:14px}
-  .rowhead .tm{font-weight:700;font-size:12px;color:var(--muted)}
-  .cell{border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.08);
-    transition:transform .12s}
-  .cell:hover{transform:scale(1.015)}
-  .cell img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
-  .cap{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;
-    background:var(--panel2);font-weight:800;font-size:12px;color:var(--txt)}
-  .cap .w{color:var(--muted);font-weight:700}
-  footer{max-width:1820px;margin:0 auto;padding:0 22px;color:var(--muted);font-size:12px;font-weight:700;
-    line-height:1.6}
-  footer code{background:var(--panel2);padding:1px 6px;border-radius:6px;color:var(--txt);
-    border:1px solid var(--line)}
+  .rowhead .tl{font-family:var(--disp); font-weight:500; font-size:18px; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+  .rowhead .tm{font-weight:500; font-size:12px; color:var(--muted)}
+  .cell{
+    display:block; border-radius:13px; overflow:hidden; background:#000; border:1px solid rgba(255,255,255,.08);
+    text-decoration:none; color:inherit; transition:transform .14s ease, border-color .14s ease;
+  }
+  .cell:hover{transform:translateY(-1px) scale(1.012); border-color:rgba(255,196,107,.45)}
+  .cell img{display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover}
+  .cap{
+    display:flex; justify-content:space-between; align-items:center; padding:5px 9px 6px;
+    background:var(--panel2); font-weight:500; font-size:12px; color:var(--muted);
+  }
+  footer{
+    max-width:1860px; margin:0 auto; padding:0 24px; color:var(--muted); font-size:12.5px; line-height:1.7;
+  }
+  footer code{
+    background:var(--panel2); padding:1px 6px; border-radius:6px; color:var(--txt);
+    border:1px solid var(--line); font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:11.5px;
+  }
   @media (max-width:760px){
-    .grid{grid-template-columns:88px repeat(7, minmax(120px,1fr))}
+    header{padding:14px 16px 12px}
+    main{padding:18px 16px 0}
+    footer{padding:0 16px}
+    .grid{grid-template-columns:88px repeat(7, minmax(124px, 1fr))}
+    .rowhead .tl{font-size:15px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .cell, .back, .tab{transition:none}
+    .cell:hover{transform:none}
   }
 </style>
 </head>
 <body>
   <header>
-    <h1>Fire Stick Dashboard — Scene Preview</h1>
-    <p>4 seasons &times; 4 times of day &times; 7 weather conditions &middot; 112 captures &middot; rendered at 1280&times;720</p>
-    <div id="tabs"></div>
+    <div class="head-row">
+      <div>
+        <div class="eyebrow"><i></i>Fire Stick Dashboard &middot; Golden Hour</div>
+        <h1>Scene Preview <span>&mdash; 112 captures</span></h1>
+        <p>4 seasons &times; 4 times of day &times; 7 weather conditions &middot; 112 captures &middot; 1280&times;720</p>
+      </div>
+      <a class="back" href="../index.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
+        Back to dashboard
+      </a>
+    </div>
+    <div id="tabs" role="tablist" aria-label="Season filter"></div>
   </header>
 
   <main id="sections"></main>
 
   <footer>
-    Preview captures of <code>index.html</code> using the URL params
-    <code>?season=spring|summer|autumn|winter</code> &middot; <code>&t=HH:MM</code> &middot;
-    <code>&w=clear|partly|cloudy|fog|rain|snow|storm</code>.
-    Times shown: Night 01:00, Dawn 06:30, Midday 13:00, Dusk 18:30. Temperatures are the deterministic
-    preset values (not live weather).
+    Every frame is a live capture of <code>index.html</code> opened in preview mode with the URL params
+    <code>?season=spring|summer|autumn|winter</code> &middot; <code>&amp;t=HH:MM</code> &middot;
+    <code>&amp;w=clear|partly|cloudy|fog|rain|snow|storm</code>.
+    Preview mode skips the boot animation and live weather: the HUD shows the deterministic preset for the
+    requested time and condition, and the capture script freezes storm frames on the lightning strike.
+    Times are neutral clock labels &mdash; which photo plate (dawn, day, golden hour, night) a capture shows
+    depends on the season and the sun&rsquo;s position at that hour. Click any capture to open it full size.
   </footer>
 
 <script>
 (function(){
   "use strict";
   var seasons=[
-    {id:"spring", name:"Spring", color:"#ff96b9"},
-    {id:"summer", name:"Summer", color:"#ffdc78"},
-    {id:"autumn", name:"Autumn", color:"#e8783c"},
-    {id:"winter", name:"Winter", color:"#eaf2ff"}
+    {id:"winter", name:"Winter", color:"#a9c7ff"},
+    {id:"spring", name:"Spring", color:"#8fd6a0"},
+    {id:"summer", name:"Summer", color:"#ffd166"},
+    {id:"autumn", name:"Autumn", color:"#e8874a"}
   ];
   var times=[
-    {id:"0100", label:"Night",  clock:"01:00"},
-    {id:"0630", label:"Dawn",   clock:"06:30"},
-    {id:"1300", label:"Midday", clock:"13:00"},
-    {id:"1830", label:"Dusk",   clock:"18:30"}
+    {id:"0100", clock:"01:00", label:"Overnight"},
+    {id:"0630", clock:"06:30", label:"Morning"},
+    {id:"1300", clock:"13:00", label:"Midday"},
+    {id:"1830", clock:"18:30", label:"Evening"}
   ];
   var weathers=[
-    {id:"clear",  name:"Clear",     temp:24},
-    {id:"partly", name:"Partly",    temp:19},
-    {id:"cloudy", name:"Overcast",  temp:15},
-    {id:"fog",    name:"Fog",       temp:11},
-    {id:"rain",   name:"Rain",      temp:13},
-    {id:"snow",   name:"Snow",      temp:1},
-    {id:"storm",  name:"Storm",     temp:16}
+    {id:"clear",  name:"Clear"},
+    {id:"partly", name:"Partly cloudy"},
+    {id:"cloudy", name:"Overcast"},
+    {id:"fog",    name:"Fog"},
+    {id:"rain",   name:"Rain"},
+    {id:"snow",   name:"Snow"},
+    {id:"storm",  name:"Thunderstorm"}
   ];
   function el(tag, cls, html){
     var n=document.createElement(tag);
@@ -127,24 +183,28 @@
     var head=el("div","season-head");
     var sw=el("span","swatch",null); sw.style.background=s.color; head.appendChild(sw);
     head.appendChild(el("h2",null,s.name));
-    head.appendChild(el("span","",'<span style="color:var(--muted);font-weight:800;font-size:13px">time &darr; &middot; weather &rarr;</span>'));
+    head.appendChild(el("span","hint","time of day &darr; &middot; weather condition &rarr;"));
     sec.appendChild(head);
     var grid=el("div","grid");
     grid.appendChild(el("div","corner","Time / Weather"));
     weathers.forEach(function(w){
-      grid.appendChild(el("div","colhead", w.name+'<span class="t">'+w.temp+'&deg;F</span>'));
+      grid.appendChild(el("div","colhead", w.name));
     });
     times.forEach(function(t){
-      grid.appendChild(el("div","rowhead", '<span class="tl">'+t.label+'</span><span class="tm">'+t.clock+'</span>'));
+      grid.appendChild(el("div","rowhead", '<span class="tl">'+t.clock+'</span><span class="tm">'+t.label+'</span>'));
       weathers.forEach(function(w){
-        var cell=el("div","cell");
+        var a=el("a","cell");
+        a.href=s.id+"-"+t.id+"-"+w.id+".jpg";
+        a.target="_blank"; a.rel="noopener";
         var img=document.createElement("img");
-        img.src=s.id+"-"+t.id+"-"+w.id+".png";
-        img.alt=s.name+" "+t.label+" "+w.name;
+        img.src=s.id+"-"+t.id+"-"+w.id+".jpg";
+        img.alt=s.name+" \u00b7 "+t.clock+" "+t.label+" \u00b7 "+w.name;
+        img.width=1280; img.height=720;
         img.loading="lazy";
-        cell.appendChild(img);
-        cell.appendChild(el("div","cap", '<span class="w">'+w.name+'</span><span>'+w.temp+'&deg;F</span>'));
-        grid.appendChild(cell);
+        img.decoding="async";
+        a.appendChild(img);
+        a.appendChild(el("div","cap", '<span class="w">'+w.name+'</span>'));
+        grid.appendChild(a);
       });
     });
     sec.appendChild(grid);
@@ -152,18 +212,22 @@
   });
   var tabs=document.getElementById("tabs");
   function makeTab(label, filter){
-    var b=el("div","tab",label);
+    var b=el("button","tab",label);
+    b.type="button";
+    b.setAttribute("role","tab");
     b.addEventListener("click",function(){
-      document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("active");});
-      b.classList.add("active");
+      document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("active"); x.setAttribute("aria-selected","false");});
+      b.classList.add("active"); b.setAttribute("aria-selected","true");
       seasons.forEach(function(s){
         document.getElementById("season-"+s.id).hidden = (filter!=="all" && filter!==s.id);
       });
     });
     return b;
   }
-  tabs.appendChild(makeTab("All","all")).classList.add("active");
-  seasons.forEach(function(s){ tabs.appendChild(makeTab(s.name, s.id)); });
+  var all=makeTab("All","all");
+  all.classList.add("active"); all.setAttribute("aria-selected","true");
+  tabs.appendChild(all);
+  seasons.forEach(function(s){ var t=makeTab(s.name, s.id); t.setAttribute("aria-selected","false"); tabs.appendChild(t); });
 })();
 </script>
 </body>

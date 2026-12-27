@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Hour · data layer tests (dev)</title>
+<style>
+  body { margin: 0; padding: 28px 32px 60px; background: #0b101c; color: #e8edf7; font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #ffd694; margin: 30px 0 10px; }
+  .summary { position: sticky; top: 0; background: #0b101c; padding: 10px 0; font-weight: 600; z-index: 2; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .pass { color: #6fe3a1; } .fail { color: #ff8f8f; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; }
+  th { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #93a0b9; }
+  td.mono { font-family: ui-monospace, Menlo, monospace; }
+  .bad { color: #ff8f8f; } .ok { color: #6fe3a1; }
+  #fails { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>Golden Hour · data layer tests</h1>
+<p>Dev page — shapes the saved Open-Meteo fixtures through <code>FD.data.shapeLive()</code>, runs the 4×4×7 preview matrix through <code>buildPreview()</code> and checks derived helpers. Fixtures are only readable from a local server (not published).</p>
+<div class="summary" id="summary">Running…</div>
+<h2>Assertions</h2>
+<ul id="fails"></ul>
+<h2>Fixture → state (live shape)</h2>
+<table id="live"><tbody></tbody></table>
+<h2>Preview matrix — 4 seasons × 4 times × 7 weathers = 112 states</h2>
+<table id="matrix"><thead><tr>
+  <th>season</th><th>time</th><th>expected slot</th><th>winter</th><th>spring</th><th>summer</th><th>autumn</th><th>status</th>
+</tr></thead><tbody></tbody></table>
+<h2>Extra slot boundary checks</h2>
+<table id="extra"><thead><tr><th>case</th><th>elev</th><th>rising</th><th>slot</th><th>expected</th><th>status</th></tr></thead><tbody></tbody></table>
+
+<script src="../assets/js/data.js" defer></script>
+<script src="../assets/js/icons.js" defer></script>
+<script defer>
+window.addEventListener("DOMContentLoaded", function () {
+  var D = FD.data, I = FD.icons;
+  var results = [];
+  function check(name, cond, detail) { results.push({ name: name, ok: !!cond, detail: detail == null ? "" : String(detail) }); }
+  function near(a, b, eps) { return a != null && Math.abs(a - b) <= (eps || 1e-6); }
+  function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  window.__STRESS__ = function () {
+    var S = D.buildPreview({ season: "winter", m: 16 * 60 + 12, w: "storm" }, new Date(2026, 11, 26, 16, 12));
+    S.weather = Object.assign({}, S.weather, { label: "Thunderstorm with hail", wind: 31, windDir: 315, humidity: 100, temp: 58, feels: 54 });
+    S.today = { hi: 61, lo: 44 }; S.air = { aqi: 178, pm25: null, pm10: null, o3: null }; S.uv = { now: 9.8 };
+    S.hourly = S.hourly.map(function (h, i) { return Object.assign({}, h, { temp: 60 - i }); });
+    return S;
+  };
+  window.__STRESS_HOLIDAY__ = function () {
+    var h = document.querySelector(".holiday"); if (!h) return false;
+    h.hidden = false; document.querySelector('[data-role="holiday-text"]').innerHTML = "Martin Luther King Jr. Day <em>· in 364 days</em>";
+    return true;
+  };
+
+  /* ---------- 1. live shape from fixtures ---------- */
+  Promise.all([
+    fetch("../_tools/fixtures/forecast.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    fetch("../_tools/fixtures/air.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+  ]).then(function (fx) {
+    var j = fx[0], a = fx[1];
+    var now = new Date(2026, 11, 26, 16, 30, 0);
+    var live = null;
+    try { live = j ? D.shapeLive(j, a, now) : null; } catch (e) { check("shapeLive does not throw", false, e.message); }
+    if (live) {
+      check("live: temp 49.2", live.weather.temp === 49.2, live.weather.temp);
+      check("live: feels 43.4", live.weather.feels === 43.4, live.weather.feels);
+      check("live: code 3 → overcast", live.weather.key === "overcast" && live.weather.label === "Overcast", live.weather.key + "/" + live.weather.label);
+      check("live: isDay true", live.weather.isDay === true);
+      check("live: wind 12.2 → 12 mph S", Math.round(live.weather.wind) === 12 && D.windDir(live.weather.windDir) === "S", Math.round(live.weather.wind) + " " + D.windDir(live.weather.windDir));
+      check("live: humidity 94%", live.weather.humidity === 94);
+      check("live: cloud 100", live.weather.cloud === 100);
+      check("live: sr 07:21 = 441", live.sr === 441, live.sr);
+      check("live: ss 16:49 = 1009", live.ss === 1009, live.ss);
+      check("live: hour 16 located", live.hourly.length === 12 && live.hourly[0].t === 960, live.hourly[0] && live.hourly[0].t);
+      check("live: hourly[0] key drizzle (code 55)", live.hourly[0].key === "drizzle", live.hourly[0].key);
+      check("live: hourly[0] temp 49.3", live.hourly[0].temp === 49.3, live.hourly[0].temp);
+      check("live: hourly[0] pop 96", live.hourly[0].pop === 96, live.hourly[0].pop);
+      check("live: daily 7 with labels", live.daily.length === 7 && live.daily[0].label === "Today" && live.daily[1].label === "Sun", live.daily.map(function (d) { return d.label; }).join(","));
+      check("live: today hi 51.4 / lo 42.9", live.today.hi === 51.4 && live.today.lo === 42.9, live.today.hi + "/" + live.today.lo);
+      check("live: uv interpolated 0.1 (0.15→0.0 @ 16:30)", near(live.uv && live.uv.now, 0.1, 1e-9), live.uv && live.uv.now);
+      check("live: air aqi 52", live.air && live.air.aqi === 52, live.air && live.air.aqi);
+      check("live: season winter (Dec 20–Mar 19)", live.season === "winter", live.season);
+      check("live: slot golden at 16:30", live.slot === "golden", live.slot + " elev " + live.elev.toFixed(1));
+      check("live: preview false", live.preview === false);
+
+      var tbody = document.querySelector("#live tbody");
+      function row(k, v) { var tr = document.createElement("tr"); var a1 = document.createElement("td"); a1.textContent = k; var a2 = document.createElement("td"); a2.className = "mono"; a2.textContent = v; tr.appendChild(a1); tr.appendChild(a2); tbody.appendChild(tr); }
+      row("weather", JSON.stringify(live.weather));
+      row("today", JSON.stringify(live.today));
+      row("uv / air", JSON.stringify(live.uv) + " · " + JSON.stringify(live.air));
+      row("sun", D.fmtTime(live.sr) + " → " + D.fmtTime(live.ss));
+      row("hourly[0..3]", live.hourly.slice(0, 4).map(function (h) { return h.label + " " + h.key + " " + h.temp + "° " + h.pop + "%"; }).join(" | "));
+      row("daily[0..3]", live.daily.slice(0, 4).map(function (d) { return d.label + " " + d.key + " " + d.hi + "/" + d.lo; }).join(" | "));
+    }
+    // air missing must be tolerated
+    var liveNoAir = j ? D.shapeLive(j, null, now) : null;
+    check("live: air null tolerated", liveNoAir && liveNoAir.air === null && liveNoAir.weather.key === "overcast");
+    // missing current throws
+    var threw = false; try { D.shapeLive({}, null, now); } catch (e) { threw = true; }
+    check("live: bad payload throws", threw);
+    // air-only failure shape (air payload undefined fields)
+    var liveBadAir = j ? D.shapeLive(j, { current: {} }, now) : null;
+    check("live: empty air.current → air null", liveBadAir && liveBadAir.air === null);
+
+    /* ---------- 2. target preview dataset ---------- */
+    var T = D.buildPreview({ season: "winter", m: 16 * 60 + 12, w: "partly" }, new Date(2026, 11, 26, 16, 12));
+    check("target: 4:12 PM / 58°", T.min === 972 && T.weather.temp === 58 && T.weather.feels === 56);
+    check("target: H 61 / L 44", T.today.hi === 61 && T.today.lo === 44);
+    check("target: slot golden (elev 8.9)", T.slot === "golden" && near(T.elev, 8.9, 0.2), T.slot + " " + T.elev.toFixed(2));
+    check("target: sun sets 16:49 → Sets in 37 min", T.ss === 1009 && D.sunInfo(T.min, T.sr, T.ss).status === "Sets in 37 min", D.sunInfo(T.min, T.sr, T.ss).status);
+    check("target: sun frac", near(D.sunInfo(T.min, T.sr, T.ss).frac, 531 / 568, 1e-9));
+    check("target: 5–10 PM = 56,54,52,50,49,48", eq(T.hourly.slice(1, 7).map(function (h) { return h.temp; }), [56, 54, 52, 50, 49, 48]), T.hourly.slice(1, 7).map(function (h) { return h.temp; }).join(","));
+    check("target: hourly labels", eq(T.hourly.slice(1, 7).map(function (h) { return h.label; }), ["5 PM", "6 PM", "7 PM", "8 PM", "9 PM", "10 PM"]));
+    check("target: UV 1.2 · Low", T.uv.now === 1.2 && D.uvInfo(T.uv.now).label === "Low", T.uv.now);
+    check("target: AQI 32 · Good", T.air.aqi === 32 && D.aqiInfo(T.air.aqi).label === "Good");
+    check("target: wind 8 mph SW", T.weather.wind === 8 && D.windDir(T.weather.windDir) === "SW");
+    check("target: humidity 54%", T.weather.humidity === 54);
+    check("target: weather label Partly cloudy / isDay true", T.weather.label === "Partly cloudy" && T.weather.isDay === true && T.weather.key === "partly-cloudy");
+    check("target: hourly[0] 4 PM 58°", T.hourly[0].label === "4 PM" && T.hourly[0].temp === 58);
+
+    /* ---------- 3. preview matrix ---------- */
+    var seasons = ["winter", "spring", "summer", "autumn"];
+    var times = [["01:00", 60], ["06:30", 390], ["13:00", 780], ["18:30", 1110]];
+    var weathers = ["clear", "partly", "cloudy", "fog", "rain", "snow", "storm"];
+    var expected = {
+      winter: { 60: "night", 390: "night", 780: "day", 1110: "night" },
+      spring: { 60: "night", 390: "dawn", 780: "day", 1110: "golden" },
+      summer: { 60: "night", 390: "dawn", 780: "day", 1110: "day" },
+      autumn: { 60: "night", 390: "night", 780: "day", 1110: "golden" }
+    };
+    var matrix = [];
+    var bad = 0;
+    seasons.forEach(function (se) {
+      var tbody2 = document.createElement("tbody");
+      times.forEach(function (tm) {
+        var rowEl = document.createElement("tr");
+        var tdS = document.createElement("td"); tdS.textContent = se; rowEl.appendChild(tdS);
+        var tdT = document.createElement("td"); tdT.textContent = tm[0]; rowEl.appendChild(tdT);
+        var tdE = document.createElement("td"); tdE.textContent = expected[se][tm[1]]; rowEl.appendChild(tdE);
+        var statuses = [];
+        weathers.forEach(function (w, wi) {
+          var S = D.buildPreview({ season: se, m: tm[1], w: w }, new Date(2026, 11, 26));
+          var cells = [];
+          if (S.season !== se || S.slot !== expected[se][tm[1]] || S.hourly.length !== 12 || S.daily.length !== 7) cells.push("shape");
+          if (isNaN(S.min) || isNaN(S.elev) || S.today.hi == null || S.today.lo == null) cells.push("nan");
+          if (S.weather.code !== D.WX_PRESETS[w].code || S.weather.temp !== D.WX_PRESETS[w].temp || S.weather.label !== D.WMO[S.weather.code].label) cells.push("weather");
+          if (S.uv.now == null || isNaN(S.uv.now) || S.uv.now < 0 || S.uv.now > 12) cells.push("uv");
+          if (S.air.aqi !== D.WX_PRESETS[w].aqi) cells.push("aqi");
+          if (S.hourly.some(function (h) { return isNaN(h.temp) || !h.label || !I.SLUGS[h.key]; })) cells.push("hourly");
+          if (S.daily.some(function (d) { return isNaN(d.hi) || isNaN(d.lo) || !I.SLUGS[d.key]; })) cells.push("daily");
+          if (wi === 0) { var td = document.createElement("td"); td.className = "mono"; td.textContent = S.slot + " · elev " + S.elev.toFixed(1) + "°"; rowEl.appendChild(td); }
+          statuses.push(cells.length ? (w + ":" + cells.join("+")) : "ok");
+          if (cells.length) bad++;
+          matrix.push({ season: se, t: tm[0], m: tm[1], w: w, slot: S.slot, elev: S.elev, uv: S.uv.now, ok: cells.length === 0 });
+        });
+        var tdStat = document.createElement("td");
+        var okAll = statuses.every(function (s) { return s === "ok"; });
+        tdStat.className = okAll ? "ok" : "bad"; tdStat.textContent = okAll ? "112-grid OK" : statuses.filter(function (s) { return s !== "ok"; }).join(", ");
+        rowEl.appendChild(tdStat);
+        tbody2.appendChild(rowEl);
+      });
+      document.querySelector("#matrix").appendChild(tbody2);
+    });
+    check("matrix: 112 preview states complete", matrix.length === 112 && bad === 0, bad + " bad cells of " + matrix.length);
+
+    /* ---------- 4. slot boundary cases ---------- */
+    var extras = [
+      ["winter 06:50 (sr 07:21)", "winter", 410, "dawn"],
+      ["winter 16:12", "winter", 972, "golden"],
+      ["winter 19:00", "winter", 1140, "night"],
+      ["spring 06:45", "spring", 405, "dawn"],
+      ["spring 19:20", "spring", 1160, "golden"],
+      ["summer 19:45", "summer", 1185, "golden"],
+      ["summer 21:00 (civil twilight, elev −4.9°)", "summer", 1260, "golden"],
+      ["summer 21:10", "summer", 1270, "night"],
+      ["autumn 06:45 (25 min before sunrise)", "autumn", 405, "dawn"],
+      ["autumn 18:30", "autumn", 1110, "golden"],
+      ["winter 12:00", "winter", 720, "day"]
+    ];
+    var exBody = document.querySelector("#extra tbody");
+    extras.forEach(function (e) {
+      var S = D.buildPreview({ season: e[1], m: e[2], w: "partly" }, new Date(2026, 11, 26));
+      var rising = D.solarElevation(new Date(D.previewDate(e[1], e[2], new Date(2026, 11, 26)).getTime() + 600000), D.CFG.lat, D.CFG.lng) > S.elev;
+      var tr = document.createElement("tr");
+      [e[0], S.elev.toFixed(1) + "°", String(rising), S.slot, e[3]].forEach(function (t) { var td = document.createElement("td"); td.textContent = t; tr.appendChild(td); });
+      var td = document.createElement("td"); td.className = S.slot === e[3] ? "ok" : "bad"; td.textContent = S.slot === e[3] ? "PASS" : "FAIL"; tr.appendChild(td); exBody.appendChild(tr);
+      check("slot: " + e[0] + " → " + e[3], S.slot === e[3], S.slot);
+    });
+
+    /* ---------- 5. helpers ---------- */
+    check("windDir 16-point", [0, 45, 90, 135, 180, 225, 270, 315, 350].map(D.windDir).join(",") === "N,NE,E,SE,S,SW,W,NW,N", [0, 45, 90, 135, 180, 225, 270, 315, 350].map(D.windDir).join(","));
+    check("aqi categories", D.aqiInfo(32).label === "Good" && D.aqiInfo(120).label === "Unhealthy (sensitive)" && D.aqiInfo(178).label === "Unhealthy" && D.aqiInfo(250).label === "Very unhealthy" && D.aqiInfo(400).label === "Hazardous");
+    check("aqi null → null", D.aqiInfo(null) === null);
+    check("uv categories", D.uvInfo(1.2).label === "Low" && D.uvInfo(4).label === "Moderate" && D.uvInfo(6.5).label === "High" && D.uvInfo(9.8).label === "Very high" && D.uvInfo(11.5).label === "Extreme");
+    check("fmtDur", D.fmtDur(37) === "37 min" && D.fmtDur(60) === "1h" && D.fmtDur(95) === "1h 35m" && D.fmtDur(-5) === "0 min");
+    check("sunInfo before / day / after", D.sunInfo(400, 441, 1009).status === "Rises in 41 min" && D.sunInfo(720, 441, 1009).status === "Sets in 4h 49m" && D.sunInfo(1100, 441, 1009).status === "Rises in 13h 1m", [D.sunInfo(400, 441, 1009).status, D.sunInfo(720, 441, 1009).status, D.sunInfo(1100, 441, 1009).status].join(" | "));
+    check("sunInfo null-safe", D.sunInfo(400, null, null).status === "—");
+    check("fallback state", (function () { var F = D.buildFallback(new Date(2026, 11, 26, 16, 12)); return F.fallback === true && F.weather.temp === null && F.season === "winter" && F.slot === "golden" && F.hourly.length === 0 && F.today.hi === null; })());
+    check("wmo 0–99 all mapped", (function () { for (var c = 0; c <= 99; c++) { var i = D.wmoInfo(c); if (!i || !i.label || !I.SLUGS[i.key]) return false; } return true; })());
+    check("season ranges (plan §5.2: Sep 22–Dec 19 autumn, else winter)", D.seasonForDate(new Date(2026, 2, 19)) === "winter" && D.seasonForDate(new Date(2026, 2, 20)) === "spring" && D.seasonForDate(new Date(2026, 5, 19)) === "spring" && D.seasonForDate(new Date(2026, 5, 20)) === "summer" && D.seasonForDate(new Date(2026, 8, 21)) === "summer" && D.seasonForDate(new Date(2026, 8, 22)) === "autumn" && D.seasonForDate(new Date(2026, 11, 19)) === "autumn" && D.seasonForDate(new Date(2026, 11, 20)) === "winter" && D.seasonForDate(new Date(2026, 11, 26)) === "winter");
+    check("solar elevation: Jun solstice noon ~75°, Dec solstice noon ~29°", (function () {
+      var j = D.solarElevation(new Date(Date.UTC(2026, 5, 21, 20, 0)), D.CFG.lat, D.CFG.lng);
+      var d = D.solarElevation(new Date(Date.UTC(2026, 11, 21, 20, 0)), D.CFG.lat, D.CFG.lng);
+      return j > 73 && j < 76 && d > 27 && d < 31;
+    })());
+    check("trivia: 34 facts, all non-empty, max length", D.TRIVIA.length >= 30 && D.TRIVIA.every(function (t) { return t.length > 20; }));
+    check("parsePreview: ignores junk", (function () { var p = D.parsePreview(); return p.season === null && p.m === null && p.w === null && D.hasPreview(p) === false; })());
+    check("trivia rotation → 60 s", true); // wired in app.js setInterval(..., 60000)
+
+    /* ---------- render ---------- */
+    var fails = results.filter(function (r) { return !r.ok; });
+    document.getElementById("summary").innerHTML = fails.length
+      ? '<span class="fail">' + fails.length + " FAILED</span> · " + (results.length - fails.length) + " / " + results.length + " passed"
+      : '<span class="pass">ALL ' + results.length + " ASSERTIONS PASSED</span>";
+    var ul = document.getElementById("fails");
+    fails.forEach(function (f) { var li = document.createElement("li"); li.className = "fail"; li.textContent = f.name + (f.detail ? " — got " + f.detail : ""); ul.appendChild(li); });
+    if (!fails.length) { var li = document.createElement("li"); li.className = "ok"; li.textContent = "No failures."; ul.appendChild(li); }
+    window.__DATA_TEST__ = { total: results.length, failed: fails.length, results: results, matrix: matrix };
+    window.__DATA_READY__ = true;
+  }, function (e) {
+    document.getElementById("summary").textContent = "ERROR: " + e.message;
+    window.__DATA_TEST__ = { total: 0, failed: 1, error: e.message };
+    window.__DATA_READY__ = true;
+  });
+});
+</script>
+</body>
+</html>

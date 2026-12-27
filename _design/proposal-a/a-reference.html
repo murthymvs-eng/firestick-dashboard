@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>A — Golden Hour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ui:'Instrument Sans',system-ui,sans-serif;
+  --disp:'Inter Tight',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1280px;height:720px;overflow:hidden;background:#05070e}
+.frame{position:relative;width:1280px;height:720px;overflow:hidden;font-family:var(--ui);color:#fff;-webkit-font-smoothing:antialiased}
+.plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scrim-b{position:absolute;left:0;right:0;bottom:0;height:440px;background:linear-gradient(to top,rgba(4,7,15,.90) 0%,rgba(4,7,15,.66) 22%,rgba(4,7,15,.30) 52%,rgba(4,7,15,0) 100%)}
+.scrim-t{position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(to bottom,rgba(4,7,15,.48),rgba(4,7,15,0))}
+
+/* top bar */
+.top{position:absolute;left:50px;right:44px;top:28px;height:44px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:600;letter-spacing:.19em;color:rgba(255,255,255,.88);text-shadow:0 1px 12px rgba(0,0,0,.45)}
+.brand .dot{width:6px;height:6px;border-radius:50%;background:#ffc46b;box-shadow:0 0 10px rgba(255,196,107,.9)}
+.trivia{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;height:38px;padding:0 18px 0 15px;border-radius:999px;
+  background:rgba(14,18,32,.44);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(0,0,0,.25);font-size:12px;color:rgba(255,255,255,.86);white-space:nowrap}
+.trivia .spark{color:#ffd48a;font-size:11px}
+.trivia b{font-weight:600;color:#fff;letter-spacing:.02em}
+.trivia i{display:block;width:1px;height:14px;background:rgba(255,255,255,.22)}
+.sound{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(14,18,32,.44);border:1px solid rgba(255,255,255,.15);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.sound svg{width:17px;height:17px;stroke:#fff;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+
+/* clock */
+.clock{position:absolute;left:52px;bottom:152px}
+.clock .time{font-family:var(--disp);font-weight:300;font-size:172px;line-height:.84;letter-spacing:-.05em;font-variant-numeric:tabular-nums;text-shadow:0 6px 44px rgba(0,0,0,.5)}
+.clock .ap{display:inline-block;font-family:var(--ui);font-size:25px;font-weight:600;letter-spacing:.14em;vertical-align:top;position:relative;top:26px;margin-left:14px;opacity:.88;line-height:1}
+.clock .date{font-size:17px;font-weight:500;color:rgba(255,255,255,.94);margin-top:16px;letter-spacing:.012em;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+.clock .holiday{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:6px 13px 6px 11px;border-radius:999px;background:rgba(255,196,110,.11);border:1px solid rgba(255,206,130,.24);
+  font-size:12.5px;font-weight:500;color:#ffd694;letter-spacing:.02em;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.clock .holiday i{width:5px;height:5px;border-radius:50%;background:#ffcf85;box-shadow:0 0 8px rgba(255,207,133,.9)}
+.clock .holiday em{font-style:normal;opacity:.72}
+
+/* now */
+.now{position:absolute;right:56px;bottom:160px;display:flex;align-items:center}
+.now .wicon{width:140px;height:140px;filter:drop-shadow(0 16px 34px rgba(0,0,0,.38));flex:none}
+.now .temp{font-family:var(--disp);font-weight:300;font-size:112px;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin-left:2px;text-shadow:0 4px 30px rgba(0,0,0,.4)}
+.now .meta{margin-left:16px;display:flex;flex-direction:column;gap:5px;text-shadow:0 2px 18px rgba(0,0,0,.55)}
+.now .cond{font-size:23px;font-weight:600;letter-spacing:.004em}
+.now .feels{font-size:14px;color:rgba(255,255,255,.74)}
+.now .hl{display:flex;align-items:center;gap:5px;font-size:13.5px;color:rgba(255,255,255,.92);margin-top:4px;font-variant-numeric:tabular-nums}
+.now .hl b{font-weight:600;opacity:.62;font-size:11px;letter-spacing:.08em}
+.now .hl i{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.42);margin:0 5px}
+
+/* rail */
+.rail{position:absolute;left:40px;right:40px;bottom:26px;height:98px;border-radius:28px;display:flex;align-items:center;gap:22px;padding:0 28px;
+  background:linear-gradient(180deg,rgba(24,28,46,.55),rgba(10,13,26,.50));
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.03),0 24px 54px rgba(0,0,0,.4);
+  backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%)}
+.vr{width:1px;height:54px;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.17),transparent);flex:none}
+.hrs{display:flex;gap:19px}
+.hr{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:38px}
+.hr span{font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.56)}
+.hr.nowh span{color:#fff}
+.hr img{width:30px;height:30px}
+.hr b{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.94)}
+.sun{width:216px;flex:none;display:flex;flex-direction:column;gap:3px}
+.sun .sh{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.sun .sh span{color:rgba(255,255,255,.52)}
+.sun .sh b{color:#ffd694;font-weight:600;letter-spacing:.06em}
+.sun .sf{display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,.62);font-variant-numeric:tabular-nums;margin-top:-2px}
+.sun svg{display:block;width:100%;height:36px}
+.stats{flex:1;display:flex;justify-content:space-between;align-items:center}
+.stat{display:flex;flex-direction:column;gap:4px}
+.stat span{font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.stat b{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b em{font-style:normal;font-weight:500;opacity:.62;font-size:12px}
+.stat b .gd{width:7px;height:7px;border-radius:50%;background:#6fe3a1;box-shadow:0 0 8px rgba(111,227,161,.8)}
+</style></head>
+<body>
+<div class="frame">
+  <img class="plate" src="gen/qwen_00437_.png" alt="">
+  <div class="scrim-t"></div>
+  <div class="scrim-b"></div>
+
+  <header class="top">
+    <div class="brand"><span class="dot"></span>EL DORADO HILLS · CALIFORNIA</div>
+    <div class="trivia"><span class="spark">✦</span><b>Did you know?</b><i></i><span>Honey never goes bad — 3,000-year-old jars are still good to eat.</span></div>
+    <div class="sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18V6L7.6 9.5H4Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.6a8 8 0 0 1 0 10.8"/></svg></div>
+  </header>
+
+  <section class="clock">
+    <div class="time">4:12<span class="ap">PM</span></div>
+    <div class="date">Saturday, December 26</div>
+    <div class="holiday"><i></i>New Year's Day <em>· in 6 days</em></div>
+  </section>
+
+  <section class="now">
+    <img class="wicon" src="https://cdn.meteocons.com/3.0.0-next.10/svg/fill/partly-cloudy-day.svg" alt="">
+    <div class="temp">58°</div>
+    <div class="meta">
+      <div class="cond">Partly cloudy</div>
+      <div class="feels">Feels like 56°</div>
+      <div class="hl"><b>H</b>61°<i></i><b>L</b>44°</div>
+    </div>
+  </section>
+
+  <footer class="rail">
+    <div class="hrs">
+      <div class="hr nowh"><span>5 PM</span><img src="https://cdn.meteocons.com/3.0.0-next.10/svg-static/fill/partly-cloudy-day.svg"><b>56°</b></div>
+      <div class="hr"><span>6 PM</span><img src="https://cdn.meteocons.com/3.0.0-next.10/svg-static/fill/partly-cloudy-day.svg"><b>54°</b></div>
+      <div class="hr"><span>7 PM</span><img src="https://cdn.meteocons.com/3.0.0-next.10/svg-static/fill/partly-cloudy-night.svg"><b>52°</b></div>
+      <div class="hr"><span>8 PM</span><img src="https://cdn.meteocons.com/3.0.0-next.10/svg-static/fill/clear-night.svg"><b>50°</b></div>
+      <div class="hr"><span>9 PM</span><img src="https://cdn.meteocons.com/3.0.0-next.10/svg-static/fill/clear-night.svg"><b>49°</b></div>
+      <div class="hr"><span>10 PM</span><img src="https://cdn.meteocons.com/3.0.0-next.10/svg-static/fill/clear-night.svg"><b>48°</b></div>
+    </div>
+    <div class="vr"></div>
+    <div class="sun">
+      <div class="sh"><span>Sun</span><b>Sets in 37 min</b></div>
+      <svg viewBox="0 0 216 36">
+        <defs>
+          <linearGradient id="sunline" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#ffb866"/><stop offset="1" stop-color="#ffe2ad"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 30 A 96 25 0 0 1 204 30" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M12 30 A 96 25 0 0 1 202.1 24.6" fill="none" stroke="url(#sunline)" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="202.1" cy="24.6" r="10" fill="rgba(255,214,140,.22)"/>
+        <circle cx="202.1" cy="24.6" r="4.6" fill="#ffe4b0"/>
+        <circle cx="12" cy="30" r="2" fill="rgba(255,255,255,.45)"/>
+        <circle cx="204" cy="30" r="2" fill="rgba(255,255,255,.45)"/>
+      </svg>
+      <div class="sf"><span>7:21 AM</span><span>4:49 PM</span></div>
+    </div>
+    <div class="vr"></div>
+    <div class="stats">
+      <div class="stat"><span>Wind</span><b>8 mph <em>SW</em></b></div>
+      <div class="stat"><span>Humidity</span><b>54%</b></div>
+      <div class="stat"><span>Air quality</span><b><i class="gd"></i>32 · Good</b></div>
+      <div class="stat"><span>UV index</span><b>1.2 · Low</b></div>
+    </div>
+  </footer>
+</div>
+</body></html>

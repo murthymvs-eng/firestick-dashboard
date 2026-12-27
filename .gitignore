@@ -12,3 +12,8 @@ _*
 archive/
 assets/_original_sheets/
 assets/_v1.1_backup/
+
+# OS / tooling scratch
+.DS_Store
+node_modules/
+.playwright-mcp/

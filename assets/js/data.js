@@ -11,6 +11,15 @@
     refreshMs: 60 * 60 * 1000
   };
 
+  /* ---------------- background scene rotation ----------------
+     Three distinct landscape compositions per season (assets/plates/<season>-<slot>-<1..3>.webp).
+     The scene advances every ROTATE_MIN minutes and is derived from the local clock so every
+     device shows the same scene at the same time; it is continuous across midnight
+     (1439/7 = 205 ≡ 1 mod 3, matching the +1 day rollover).
+     Preview mode pins the scene to the season's anchor date + preview minutes. */
+  var SCENE_COUNT = 3;
+  var ROTATE_MIN = 7;
+
   /* ---------------- trivia (rotates every 60 s; kept short enough for the top pill) ---------------- */
   var TRIVIA = [
     "Honey never goes bad — 3,000-year-old jars from Egyptian tombs are still good to eat.",
@@ -236,6 +245,23 @@
     return "winter";
   }
 
+  /* ---------------- background scene selection ---------------- */
+  // Local calendar day number since 1970-01-01 (timezone-independent day count) + minute-of-day bucket.
+  function dayNumber(y, m, d) { return Math.floor(Date.UTC(y, m, d) / 86400000); }
+  function sceneAt(dayNum, minutes) {
+    var m = clamp(minutes, 0, 1440 - 1e-6);
+    return mod(dayNum + Math.floor(m / ROTATE_MIN), SCENE_COUNT) + 1;
+  }
+  // Live mode: local clock, rotates every 7 minutes.
+  function sceneFor(d) {
+    return sceneAt(dayNumber(d.getFullYear(), d.getMonth(), d.getDate()), d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60);
+  }
+  // Preview mode: season anchor date (Jan 15 / Apr 15 / Jul 15 / Oct 15 of the current year) + preview time.
+  function sceneForPreview(season, minutes, year) {
+    var sun = SEASON_SUN[season] || SEASON_SUN.winter;
+    return sceneAt(dayNumber(year || new Date().getFullYear(), sun.month, sun.day), minutes);
+  }
+
   // Sun arc + status text for the rail.
   function sunInfo(min, sr, ss) {
     var out = { frac: 0, mode: "before", status: "—" };
@@ -258,7 +284,7 @@
 
   /* ---------------- preview mode (?season= &t=HH:MM &w=) ---------------- */
   function parsePreview() {
-    var out = { season: null, m: null, w: null };
+    var out = { season: null, m: null, w: null, bg: null };
     try {
       var q = new URLSearchParams(location.search);
       var s = (q.get("season") || "").toLowerCase();
@@ -267,10 +293,12 @@
       if (mm) out.m = Math.min(23, +mm[1]) * 60 + Math.min(59, +mm[2]);
       var w = (q.get("w") || "").toLowerCase();
       if (WX_PRESETS[w]) out.w = w;
+      var b = (q.get("bg") || "").match(/^([1-9]\d*)$/);
+      if (b) { var bi = Math.min(SCENE_COUNT, +b[1]); if (bi >= 1) out.bg = bi; }
     } catch (e) {}
     return out;
   }
-  function hasPreview(pv) { return !!(pv && (pv.season || pv.m != null || pv.w)); }
+  function hasPreview(pv) { return !!(pv && (pv.season || pv.m != null || pv.w || pv.bg)); }
 
   // Date whose UTC instant equals the given Pacific wall-clock time on the season's anchor date.
   function previewDate(season, minutes, now) {
@@ -290,6 +318,7 @@
     var minutes = pv && pv.m != null ? pv.m : now.getHours() * 60 + now.getMinutes();
     var pd = previewDate(season, minutes, now);
     var sa = slotAt(pd, CFG.lat, CFG.lng);
+    var scene = (pv && pv.bg) || sceneForPreview(season, minutes, now.getFullYear());
     var info = wmoInfo(p.code);
     var hour = Math.floor(mod(minutes, 1440) / 60);
 
@@ -331,6 +360,7 @@
       min: minutes,
       season: season,
       slot: sa.slot,
+      scene: scene,
       elev: sa.elev,
       sr: sun.sr,
       ss: sun.ss,
@@ -362,6 +392,7 @@
       min: minutes,
       season: season,
       slot: sa.slot,
+      scene: sceneFor(now),
       elev: sa.elev,
       sr: sun.sr,
       ss: sun.ss,
@@ -495,6 +526,7 @@
       min: minutes,
       season: season,
       slot: sa.slot,
+      scene: sceneFor(now),
       elev: sa.elev,
       sr: sr,
       ss: ss,
@@ -536,12 +568,13 @@
 
   FD.data = {
     CFG: CFG, TRIVIA: TRIVIA, WMO: WMO, WMO_FALLBACK: WMO_FALLBACK, SEASON_SUN: SEASON_SUN, WX_PRESETS: WX_PRESETS,
-    DIURNAL: DIURNAL, DAILY_KEYS: DAILY_KEYS, AQI_SCALE: AQI_SCALE,
+    DIURNAL: DIURNAL, DAILY_KEYS: DAILY_KEYS, AQI_SCALE: AQI_SCALE, SCENE_COUNT: SCENE_COUNT, ROTATE_MIN: ROTATE_MIN,
     wmoInfo: wmoInfo,
     clamp: clamp, mod: mod, pad2: pad2, smoothstep: smoothstep, isoMins: isoMins,
     fmtHourLabel: fmtHourLabel, fmtTime: fmtTime, fmtTemp: fmtTemp, fmtDur: fmtDur, windDir: windDir,
     aqiInfo: aqiInfo, uvInfo: uvInfo,
     solarElevation: solarElevation, slotFor: slotFor, slotAt: slotAt, seasonForDate: seasonForDate, sunInfo: sunInfo,
+    sceneAt: sceneAt, sceneFor: sceneFor, sceneForPreview: sceneForPreview,
     parsePreview: parsePreview, hasPreview: hasPreview, previewDate: previewDate, buildPreview: buildPreview, buildFallback: buildFallback,
     forecastURL: forecastURL, airURL: airURL, shapeLive: shapeLive, fetchLive: fetchLive
   };

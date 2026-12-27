@@ -252,12 +252,26 @@ async function sectionCore(browser) {
     const url = `${BASE}/index.html?season=${season}&t=${t}&w=partly`;
     const { res, extra, problems } = await checkUrl(page, log, url, "preview", () => {
       const S = FD.app.getState(); const sc = FD.scene.state();
-      return { slot: S.slot, season: S.season, plate: sc.plateKey, running: sc.running, drops: sc.dropsActive, flakes: sc.flakesActive, elev: Math.round(S.elev * 10) / 10, expectSlot: null };
+      return { slot: S.slot, season: S.season, scene: S.scene, plate: sc.plateKey, running: sc.running, drops: sc.dropsActive, flakes: sc.flakesActive, elev: Math.round(S.elev * 10) / 10, expectSlot: null };
     });
     if (extra.slot !== slot) problems.push(`slot ${extra.slot} (expected ${slot}, elev ${extra.elev})`);
-    if (extra.plate !== `${season}-${slot}`) problems.push(`plate ${extra.plate}`);
+    if (!(extra.scene >= 1 && extra.scene <= 3)) problems.push(`scene ${extra.scene}`);
+    if (extra.plate !== `${season}-${slot}-${extra.scene}`) problems.push(`plate ${extra.plate}`);
     add("core", id, problems.length === 0, problems.join(" ; ") || `elev ${extra.elev}° → ${extra.slot} · plate ${extra.plate} · rAF ${extra.running}`);
     report.payload = report.payload || res.payload;
+  }
+
+  // 3 background scenes per season; ?bg= pins a scene
+  if (!ONLY || "bg".includes(ONLY)) {
+    const url = `${BASE}/index.html?season=summer&t=13:00&w=partly&bg=2`;
+    const { res, extra, problems } = await checkUrl(page, log, url, "preview", () => {
+      const S = FD.app.getState(); const sc = FD.scene.state();
+      const on = document.querySelector("#plates .plate.on");
+      return { scene: S.scene, plate: sc.plateKey, src: on ? on.getAttribute("src") : null, nat: on ? on.naturalWidth : 0, rootScene: document.documentElement.dataset.scene };
+    });
+    if (extra.scene !== 2 || String(extra.rootScene) !== "2") problems.push(`scene ${extra.scene} root ${extra.rootScene}`);
+    if (extra.plate !== "summer-day-2" || extra.src !== "assets/plates/summer-day-2.webp" || !extra.nat) problems.push(`plate ${extra.plate} src ${extra.src} nat ${extra.nat}`);
+    add("core", "bg:?bg=2 pins summer scene 2", problems.length === 0, problems.join(" ; ") || `plate ${extra.plate} · src ${extra.src} · scene ${extra.scene}`);
   }
 
   // 7 weather presets
@@ -502,6 +516,23 @@ async function sectionRobust(browser) {
     add("robust", "prefers-reduced-motion", ok, JSON.stringify(s));
     await ctx.close();
   }
+
+  // (8) background rotation → crossing a 7-minute boundary swaps to the next scene composition
+  {
+    const ctx = await browser.newContext({ viewport: VP, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+    try { await page.clock.install({ time: new Date(2026, 11, 26, 16, 12, 0) }); } catch (e) {}
+    await page.goto(`${BASE}/index.html?season=winter&w=partly`, { waitUntil: "load" });
+    await page.waitForTimeout(900);
+    const before = await page.evaluate(() => ({ scene: FD.app.getState().scene, plate: FD.scene.state().plateKey }));
+    await page.clock.fastForward("01:10");
+    await page.waitForTimeout(900);
+    const after = await page.evaluate(() => { const sc = FD.scene.state(); const on = document.querySelector("#plates .plate.on"); return { scene: FD.app.getState().scene, plate: sc.plateKey, on: on && on.getAttribute("src"), nat: on ? on.naturalWidth : 0, running: sc.running }; });
+    const ok = before.plate === "winter-golden-3" && after.plate === "winter-golden-1" && after.scene === 1 && after.on === "assets/plates/winter-golden-1.webp" && after.nat > 0 && !after.running && !errs.length;
+    add("robust", "background rotates on 7-min boundary", ok, ok ? `scene ${before.scene} → ${after.scene} · ${before.plate} → ${after.plate} · idle rAF ${after.running}` : JSON.stringify({ before, after, errs }));
+    await ctx.close();
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -572,6 +603,7 @@ async function sectionMatrix(browser) {
   const log = attachErrorCollectors(page);
   let pass = 0, fail = 0; const fails = [];
   const payloads = [];
+  const sceneCounts = { 1: 0, 2: 0, 3: 0 };
   for (const season of SEASONS) {
     for (const t of MATRIX_TIMES) {
       for (const w of MATRIX_WX) {
@@ -581,7 +613,7 @@ async function sectionMatrix(browser) {
         await page.waitForFunction(() => window.FD && FD.scene && FD.scene.state().plateKey && document.querySelector("#plates .plate.on"), null, { timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(260);
         const res = await page.evaluate(inPageLayout);
-        const st = await page.evaluate(() => { const S = FD.app.getState(); const sc = FD.scene.state(); return { slot: S.slot, season: S.season, plate: sc.plateKey, running: sc.running, key: S.weather.key }; });
+        const st = await page.evaluate(() => { const S = FD.app.getState(); const sc = FD.scene.state(); return { slot: S.slot, season: S.season, scene: S.scene, plate: sc.plateKey, running: sc.running, key: S.weather.key }; });
         const probs = [];
         if (log.consoleErrors.length || log.pageErrors.length || log.requestFailed.length || log.badStatus.length) probs.push("net/console");
         if (res.brokenImages.length) probs.push("broken " + res.brokenImages.join(","));
@@ -589,7 +621,9 @@ async function sectionMatrix(browser) {
         if (res.overflowCount) probs.push("overflow " + res.overflow[0]);
         if (res.clipped.length) probs.push("clipped " + res.clipped[0]);
         if (res.overlaps.length) probs.push("overlap " + res.overlaps[0]);
-        if (st.plate !== `${season}-${st.slot}`) probs.push("plate " + st.plate + " vs " + season + "-" + st.slot);
+        if (!(st.scene >= 1 && st.scene <= 3)) probs.push("scene " + st.scene);
+        else sceneCounts[st.scene]++;
+        if (st.plate !== `${season}-${st.slot}-${st.scene}`) probs.push("plate " + st.plate + " vs " + season + "-" + st.slot + "-" + st.scene);
         if (st.key !== ({ partly: "partly-cloudy", cloudy: "overcast", storm: "thunder" }[w] || w)) probs.push("wx key " + st.key);
         if ((w === "rain" || w === "snow" || w === "storm") !== st.running) probs.push("rAF mismatch");
         payloads.push(res.payload.firstViewKB);
@@ -598,8 +632,8 @@ async function sectionMatrix(browser) {
     }
     console.log(`  matrix ${season}: ${pass} pass / ${fail} fail so far`);
   }
-  add("matrix", "112 preview URLs", fail === 0, `${pass} pass, ${fail} fail${fails.length ? " — " + fails.slice(0, 6).join(" | ") : ""}; first-view payload ${Math.min(...payloads)}–${Math.max(...payloads)} KB (avg ${Math.round(payloads.reduce((a, b) => a + b, 0) / payloads.length)} KB)`);
-  report.matrix = { pass, fail, fails };
+  add("matrix", "112 preview URLs", fail === 0, `${pass} pass, ${fail} fail${fails.length ? " — " + fails.slice(0, 6).join(" | ") : ""}; scenes 1/2/3 = ${sceneCounts[1]}/${sceneCounts[2]}/${sceneCounts[3]}; first-view payload ${Math.min(...payloads)}–${Math.max(...payloads)} KB (avg ${Math.round(payloads.reduce((a, b) => a + b, 0) / payloads.length)} KB)`);
+  report.matrix = { pass, fail, fails, sceneCounts };
   await ctx.close();
 }
 
@@ -652,7 +686,7 @@ function sectionBudgets() {
     fonts: { n: fonts.n, kb: KB(fonts.bytes), budgetKB: 200, ok: fonts.bytes <= 200 * 1024 },
     iconsStatic: { n: wx.n, kb: KB(wx.bytes), budgetKB: 300, ok: wx.bytes <= 300 * 1024 },
     iconsAnim: { n: wxAnim.n, kb: KB(wxAnim.bytes) },
-    plates: { n: plates.n, totalKB: KB(plates.bytes), avgKB: Math.round(plates.bytes / Math.max(1, plates.n) / 1024), maxKB: Math.round((sizes[sizes.length - 1] || 0) / 1024), budgetAvgKB: 220, budgetTotalMB: 3.6, ok: plates.n === 16 && plates.bytes / 16 <= 220 * 1024 && plates.bytes <= 3.6 * 1024 * 1024 },
+    plates: { n: plates.n, totalKB: KB(plates.bytes), avgKB: Math.round(plates.bytes / Math.max(1, plates.n) / 1024), maxKB: Math.round((sizes[sizes.length - 1] || 0) / 1024), budgetAvgKB: 220, budgetTotalMB: 6.5, ok: plates.n === 48 && plates.bytes / 48 <= 220 * 1024 && plates.bytes <= 6.5 * 1024 * 1024 },
     sound: { n: snd.n, kb: KB(snd.bytes) },
     gallery: { jpg: galJpg.n, jpgMB: +(galJpg.bytes / 1048576).toFixed(1), png: galPng.n },
     workingTreeMB: +(work.total / 1048576).toFixed(1),
@@ -661,7 +695,7 @@ function sectionBudgets() {
   add("budgets", "JS ≤ 80 KB raw", budget.js.ok, `${js.n} files · ${budget.js.rawKB} KB raw (${budget.js.gzKB} KB gzip)`);
   add("budgets", "fonts ≤ 200 KB", budget.fonts.ok, `${fonts.n} woff2 · ${budget.fonts.kb} KB`);
   add("budgets", "static icons ≤ 300 KB", budget.iconsStatic.ok, `${wx.n} SVGs · ${budget.iconsStatic.kb} KB static (+ ${wxAnim.n} animated ${budget.iconsAnim.kb} KB)`);
-  add("budgets", "plates ≤ 220 KB avg / ≤ 3.6 MB", budget.plates.ok, `${plates.n} WebP · ${budget.plates.totalKB} KB total · avg ${budget.plates.avgKB} KB · max ${budget.plates.maxKB} KB`);
+  add("budgets", "plates ≤ 220 KB avg / ≤ 6.5 MB", budget.plates.ok, `${plates.n} WebP (12 scenes × 4 slots) · ${budget.plates.totalKB} KB total · avg ${budget.plates.avgKB} KB · max ${budget.plates.maxKB} KB`);
   const p = report.live && report.live.payload;
   if (p) add("budgets", "first view ≤ ~700 KB", p.firstViewKB <= 700, `${p.firstViewKB} KB (HTML+CSS+JS+fonts+plate+icons; audio ${p.audioKB} KB & prefetch ${p.idlePrefetchKB} KB after boot)`);
   else report.notes.push("first-view budget skipped (run with core section)");
@@ -723,7 +757,7 @@ async function sectionWebkit(browser) {
       await page.waitForTimeout(300);
     }
     const res = await page.evaluate(inPageLayout);
-    const st = await page.evaluate(() => { const S = FD.app.getState(); const sc = FD.scene.state(); return { slot: S.slot, season: S.season, plate: sc.plateKey, running: sc.running, fallback: !!S.fallback, cond: S.weather.label, temp: S.weather.temp, aqiTxt: document.querySelector('[data-role="aqi"]').textContent, uvTxt: document.querySelector('[data-role="uv"]').textContent }; });
+    const st = await page.evaluate(() => { const S = FD.app.getState(); const sc = FD.scene.state(); return { slot: S.slot, season: S.season, scene: S.scene, plate: sc.plateKey, running: sc.running, fallback: !!S.fallback, cond: S.weather.label, temp: S.weather.temp, aqiTxt: document.querySelector('[data-role="aqi"]').textContent, uvTxt: document.querySelector('[data-role="uv"]').textContent }; });
     const scale = Math.min(w / 1280, h / 720);
     const problems = [];
     if (log.consoleErrors.length) problems.push("console: " + log.consoleErrors.join(" | ").slice(0, 200));
@@ -738,7 +772,8 @@ async function sectionWebkit(browser) {
     if (res.clipped.length) problems.push("clipped: " + res.clipped.join("; "));
     if (res.overlaps.length) problems.push("overlap: " + res.overlaps.join(", "));
     if (!res.fonts.interTight300 || !res.fonts.instrumentSans500) problems.push("fonts: " + JSON.stringify(res.fonts.loaded));
-    if (mode === "preview" && st.plate !== `${st.season}-${st.slot}`) problems.push(`plate ${st.plate} vs ${st.season}-${st.slot}`);
+    if (!(st.scene >= 1 && st.scene <= 3)) problems.push("scene " + st.scene);
+    if (mode === "preview" && st.plate !== `${st.season}-${st.slot}-${st.scene}`) problems.push(`plate ${st.plate} vs ${st.season}-${st.slot}-${st.scene}`);
     if ((st.running ? 1 : 0) !== (/w=(rain|snow|storm)/.test(q) ? 1 : 0)) problems.push("rAF mismatch: running=" + st.running);
     if (mode === "live" && st.fallback) problems.push("live data did not resolve in WebKit");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `phase-8-${id}.png`) });

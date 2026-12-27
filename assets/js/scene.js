@@ -6,8 +6,9 @@
   var TAU = Math.PI * 2;
 
   var el = {};
-  var plateIdx = 0, plateKey = "", plateToken = 0;
+  var plateIdx = 0, plateKey = "", plateScene = 0, plateToken = 0;
   var plateReady = {};
+  var SCENE_COUNT = (FD.data && FD.data.SCENE_COUNT) || 3;
   var ctx = null;
   var previewMode = false;
 
@@ -49,13 +50,19 @@
   }
 
   /* ---------------- plates ---------------- */
-  function plateSrc(season, slot) { return "assets/plates/" + season + "-" + slot + ".webp"; }
+  function normScene(scene) {
+    var n = Math.round(+scene);
+    return n >= 1 && n <= SCENE_COUNT ? n : 1;
+  }
+  function plateSrc(season, slot, scene) { return "assets/plates/" + season + "-" + slot + "-" + normScene(scene) + ".webp"; }
 
-  // Swap to the season-slot plate with a 1.8 s crossfade (instant in preview).
+  // Swap to the season-slot-scene plate with a 1.8 s crossfade (instant in preview).
   // Resolves true when shown, false when failed or still loading after 4.5 s (a late image is still applied when it arrives).
-  function setPlate(season, slot, opts) {
+  function setPlate(season, slot, scene, opts) {
+    if (scene && typeof scene === "object") { opts = scene; scene = 1; }
     opts = opts || {};
-    var key = season + "-" + slot;
+    scene = normScene(scene);
+    var key = season + "-" + slot + "-" + scene;
     if (key === plateKey) return Promise.resolve(true);
     var token = ++plateToken;
     var img = el.layers.length ? el.layers[1 - plateIdx] : null;
@@ -84,6 +91,7 @@
       }
       plateIdx = 1 - prevIdx;
       plateKey = key;
+      plateScene = scene;
       if (el.plates) el.plates.classList.remove("no-plate");
       document.documentElement.setAttribute("data-plate", key);
     }
@@ -94,23 +102,33 @@
     };
     img.onerror = function () { finish(false); };
     timer = setTimeout(function () { finish(false); }, 4500);
-    img.src = plateSrc(season, slot);
+    img.src = plateSrc(season, slot, scene);
     if (img.complete && img.naturalWidth > 0) img.onload();
     return promise;
   }
 
-  function preload(season, slot) {
-    var key = season + "-" + slot;
+  function preload(season, slot, scene) {
+    scene = normScene(scene);
+    var key = season + "-" + slot + "-" + scene;
     if (key === plateKey || plateReady[key]) return;
     plateReady[key] = "loading";
     var im = new Image();
     im.onload = function () { plateReady[key] = true; };
     im.onerror = function () { plateReady[key] = false; };
-    im.src = plateSrc(season, slot);
+    im.src = plateSrc(season, slot, scene);
   }
 
-  function preloadSeason(season, keepSlot) {
-    SLOTS.forEach(function (sl) { if (sl !== keepSlot) preload(season, sl); });
+  // Idle prefetch for the current scene: its other three lighting slots (same composition).
+  function preloadSeason(season, scene, keepSlot) {
+    if (typeof scene === "string") { scene = 1; }
+    scene = normScene(scene);
+    SLOTS.forEach(function (sl) { if (sl !== keepSlot) preload(season, sl, scene); });
+  }
+
+  // Prefetch the next rotation target (same season + slot, next scene composition).
+  function preloadNext(season, slot, scene) {
+    scene = normScene(scene);
+    preload(season, slot, (scene % SCENE_COUNT) + 1);
   }
 
   /* ---------------- weather -> fx drivers ---------------- */
@@ -357,18 +375,20 @@
     if (!S) return Promise.resolve(false);
     var f = fxFromWeather(S.weather);
     applyFx(f, S.weather);
-    return setPlate(S.season, S.slot, opts);
+    return setPlate(S.season, S.slot, S.scene == null ? 1 : S.scene, opts);
   }
 
   FD.scene = {
     init: init,
     set: set,
     setPlate: setPlate,
+    plateSrc: plateSrc,
     preload: preload,
     preloadSeason: preloadSeason,
+    preloadNext: preloadNext,
     fxFromWeather: fxFromWeather,
     isLooping: function () { return running; },
-    state: function () { return { plateKey: plateKey, fx: fx, dropsActive: dropsActive, flakesActive: flakesActive, running: running, boltsFired: boltsFired, lastBoltAt: lastBoltAt, previewStormFired: previewStormFired }; },
+    state: function () { return { plateKey: plateKey, scene: plateScene, fx: fx, dropsActive: dropsActive, flakesActive: flakesActive, running: running, boltsFired: boltsFired, lastBoltAt: lastBoltAt, previewStormFired: previewStormFired }; },
     _triggerBolt: function () { if (fx.storm > 0) triggerBolt(performance.now()); }
   };
 })();

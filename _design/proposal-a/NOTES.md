@@ -22,7 +22,7 @@ Source of truth for the approved look is the static mockup in this folder:
 - **Gallery button** — the mockup shows only the sound button; the build adds a matching 40 px glass gallery button to its left (locked decision).
 - **Hourly cells** — the mockup highlights the "now" cell; the rail shows the next six hours (`hourly.slice(1, 7)`) with the first upcoming hour marked `.hr.first`.
 - **Icons** — the mockup uses Meteocons-style artwork; the build uses the self-hosted Meteocons SVG set (`assets/icons/wx/` static, `assets/icons/wx-anim/` for the hero).
-- **Plate artwork** — the mockup's photo is illustrative; the build ships 16 generated + graded plates (`assets/plates/`), see `_tools/grade_plates.py`.
+- **Plate artwork** — the mockup's photo is illustrative; the build ships 48 generated + graded plates (12 distinct compositions — three per season — × 4 lighting slots) in `assets/plates/`, rotating every 7 minutes; see `_tools/grade_plates.py`.
 - **Divider** — the trivia pill keeps the thin vertical divider (`<i>`) matching the mockup.
 
 ## Parity capture
